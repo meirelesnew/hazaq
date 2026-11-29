@@ -1,52 +1,96 @@
-import React from "react";
-import type { UserRole } from "../types/aluno";
+import React, { useState } from "react";
+import logoUrl from "../assets/logo.png";
 
 interface HeaderProps {
   currentPage: string;
   onNavigate: (page: string) => void;
-  activeRole: UserRole;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  currentPage,
-  onNavigate,
-  activeRole,
-}) => {
-  const navItems = [
-    { id: "home", label: "Início" },
-    { id: "vitrine", label: "Alunos" },
-    { id: "unidades", label: "Unidades & Equipe" },
-    { id: "contato", label: "Contato" },
-    { id: "privacidade", label: "Privacidade (LGPD)" },
-  ];
+const NAV_ITEMS = [
+  { id: "home", label: "Início" },
+  { id: "vitrine", label: "Atletas" },
+  { id: "unidades", label: "Unidades e equipe" },
+  { id: "contato", label: "Contato" },
+  { id: "privacidade", label: "Privacidade" },
+];
+
+export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
+  const [open, setOpen] = useState(false);
+  const activeId = currentPage === "perfil-aluno" ? "vitrine" : currentPage;
+
+  const go = (page: string) => {
+    setOpen(false);
+    onNavigate(page);
+  };
 
   return (
-    <header>
-      <div>
-        <strong>HAZÁQ C.E/JP - Academia de Jiu-Jitsu</strong>
-        <span>ATITUDE | VONTADE | DISCIPLINA</span>
-      </div>
+    <header
+      className="site-header"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <div className="site-header__inner">
+        <button
+          type="button"
+          className="brand"
+          onClick={() => go("home")}
+          aria-label="HAZÁQ C.E/JP, Academia de Jiu-Jitsu: ir para o início"
+        >
+          <img className="brand__logo" src={logoUrl} alt="" width="44" height="44" />
+          <span className="brand__text">
+            <span className="brand__name">HAZÁQ C.E/JP</span>
+            <span className="brand__sub">Academia de Jiu-Jitsu</span>
+          </span>
+        </button>
 
-      <nav aria-label="Navegação principal">
-        {navItems.map((item) => (
+        <button
+          type="button"
+          className="menu-toggle"
+          aria-expanded={open}
+          aria-controls="menu-principal"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span className="menu-toggle__bars" aria-hidden="true" />
+          {open ? "Fechar" : "Menu"}
+        </button>
+
+        <nav
+          id="menu-principal"
+          className={`nav${open ? " is-open" : ""}`}
+          aria-label="Navegação principal"
+        >
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="nav__link"
+              aria-current={activeId === item.id ? "page" : undefined}
+              onClick={() => go(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
           <button
-            key={item.id}
             type="button"
-            aria-current={currentPage === item.id ? "page" : undefined}
-            onClick={() => onNavigate(item.id)}
+            className="btn btn--primary btn--sm nav__cta"
+            onClick={() => go("contato")}
           >
-            {item.label}
+            Agendar aula experimental
           </button>
-        ))}
-      </nav>
-
-      <div>
-        <button type="button" onClick={() => onNavigate("aluno-responsavel")}>
-          Área Aluno / Responsável
-        </button>
-        <button type="button" onClick={() => onNavigate("moderacao")}>
-          Painel Prof. / ADM ({activeRole})
-        </button>
+          <div className="nav__extra">
+            <button
+              type="button"
+              className="nav__link"
+              onClick={() => go("aluno-responsavel")}
+            >
+              Área do aluno e responsável
+            </button>
+            <button type="button" className="nav__link" onClick={() => go("moderacao")}>
+              Painel de professores e ADM
+            </button>
+          </div>
+        </nav>
       </div>
     </header>
   );

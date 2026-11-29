@@ -1,12 +1,27 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import "./styles/theme.css";
+import logoUrl from "./assets/logo.png";
 import { INITIAL_STUDENTS } from "./data/mockAlunos";
+import { DESTAQUES_EVENTOS } from "./data/eventos";
 import type { StudentProfile, UserRole } from "./types/aluno";
 import { Header } from "./components/Header";
+import { HeroCarousel } from "./components/HeroCarousel";
 import { StudentCard } from "./components/StudentCard";
 import { StudentProfileView } from "./components/StudentProfileView";
 import { ConsentCheckbox } from "./components/ConsentCheckbox";
 import { ModerationQueue } from "./components/ModerationQueue";
+
+const PAGE_TITLES: Record<string, string> = {
+  home: "HAZÁQ C.E/JP - Academia de Jiu-Jitsu",
+  vitrine: "Atletas | HAZÁQ C.E/JP",
+  "perfil-aluno": "História do atleta | HAZÁQ C.E/JP",
+  unidades: "Unidades e equipe | HAZÁQ C.E/JP",
+  contato: "Aula experimental e contato | HAZÁQ C.E/JP",
+  privacidade: "Privacidade (LGPD) | HAZÁQ C.E/JP",
+  "aluno-responsavel": "Área do aluno e responsável | HAZÁQ C.E/JP",
+  moderacao: "Painel de moderação | HAZÁQ C.E/JP",
+};
 
 export function App() {
   const [currentPage, setCurrentPage] = useState<string>("home");
@@ -31,11 +46,13 @@ export function App() {
   const [privacyAction, setPrivacyAction] = useState<"ocultar" | "excluir">("ocultar");
   const [privacyFeedback, setPrivacyFeedback] = useState<string>("");
 
+  useEffect(() => {
+    document.title = PAGE_TITLES[currentPage] ?? PAGE_TITLES.home;
+  }, [currentPage]);
+
   const approvedStudents = useMemo(
     () =>
-      students.filter(
-        (s) => s.moderationStatus === "aprovado" && s.lgpdConsentAccepted
-      ),
+      students.filter((s) => s.moderationStatus === "aprovado" && s.lgpdConsentAccepted),
     [students]
   );
 
@@ -58,9 +75,17 @@ export function App() {
     [students, selectedStudentId]
   );
 
+  const navigate = (page: string) => {
+    setCurrentPage(page);
+    setTrialSubmitted(false);
+    setPrivacyFeedback("");
+    window.scrollTo({ top: 0 });
+  };
+
   const handleSelectStudent = (id: string) => {
     setSelectedStudentId(id);
     setCurrentPage("perfil-aluno");
+    window.scrollTo({ top: 0 });
   };
 
   const handleApproveStudent = (studentId: string, approverLabel: string) => {
@@ -90,7 +115,7 @@ export function App() {
     );
   };
 
-  const handlePrivacyRequest = (e: React.FormEvent) => {
+  const handlePrivacyRequest = (e: FormEvent) => {
     e.preventDefault();
     if (privacyAction === "excluir") {
       setStudents((prev) => prev.filter((item) => item.id !== privacyTargetId));
@@ -98,16 +123,14 @@ export function App() {
     } else {
       setStudents((prev) =>
         prev.map((item) =>
-          item.id === privacyTargetId
-            ? { ...item, moderationStatus: "oculto" }
-            : item
+          item.id === privacyTargetId ? { ...item, moderationStatus: "oculto" } : item
         )
       );
       setPrivacyFeedback("Perfil ocultado da exibição pública conforme solicitação LGPD.");
     }
   };
 
-  const handleTrialSubmit = (e: React.FormEvent) => {
+  const handleTrialSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!trialConsent) return;
     if (trialIsMinor && !trialGuardianName.trim()) return;
@@ -115,67 +138,144 @@ export function App() {
   };
 
   return (
-    <div>
-      <Header
-        currentPage={currentPage}
-        onNavigate={(page) => {
-          setCurrentPage(page);
-          setTrialSubmitted(false);
-          setPrivacyFeedback("");
-        }}
-        activeRole={activeRole}
-      />
+    <div className="app">
+      <a className="skip-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
 
-      <main>
+      <Header currentPage={currentPage} onNavigate={navigate} />
+
+      <main id="conteudo">
         {currentPage === "home" && (
-          <section aria-label="Apresentação da academia">
-            <h1>HAZÁQ C.E/JP - Academia de Jiu-Jitsu</h1>
-            <p>
-              <strong>ATITUDE | VONTADE | DISCIPLINA</strong> - Formação técnica, caráter,
-              respeito e evolução dentro e fora do tatame nas unidades de{" "}
-              <strong>Campos Elíseos</strong> e <strong>Jardim Primavera</strong>.
-            </p>
-            <div>
-              <button type="button" onClick={() => setCurrentPage("contato")}>
-                Agendar aula experimental
-              </button>
-              <button type="button" onClick={() => setCurrentPage("vitrine")}>
-                Conhecer histórias dos alunos
-              </button>
+          <>
+            <section className="container hero" aria-label="Apresentação da academia">
+              <div className="hero__text">
+                <h1 className="hero__title">
+                  Atitude, vontade e disciplina dentro e fora do tatame
+                </h1>
+                <p className="hero__lead">
+                  Formação técnica, caráter, respeito e evolução nas unidades de Campos Elíseos
+                  e Jardim Primavera, com turmas infantis, juvenis e adultas.
+                </p>
+                <div className="hero__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => navigate("contato")}
+                  >
+                    Agendar aula experimental
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => navigate("vitrine")}
+                  >
+                    Conhecer os atletas
+                  </button>
+                </div>
+              </div>
+              <img
+                className="hero__logo"
+                src={logoUrl}
+                alt="Logo da equipe Hazáq Jiu-Jitsu, professores César e Ezequiel"
+              />
+            </section>
+
+            <div className="container">
+              <HeroCarousel
+                eventos={DESTAQUES_EVENTOS}
+                atletas={approvedStudents}
+                onNavigate={navigate}
+                onSelectStudent={handleSelectStudent}
+              />
             </div>
 
-            <section aria-label="Destaques da equipe e eventos">
-              <h2>Unidades e Conquistas</h2>
-              <p>
-                Liderança técnica com Prof. Antônio César, Prof. César e Prof. Ezequiel,
-                com eventos de destaque como o <strong>Hazaq Open</strong>, graduações e
-                acompanhamento de turmas infantis, juvenis e adultas.
-              </p>
-              <div>
-                {approvedStudents.slice(0, 3).map((student) => (
-                  <StudentCard
-                    key={student.id}
-                    student={student}
-                    onSelectStudent={handleSelectStudent}
-                  />
-                ))}
+            <div className="band">
+              <section className="container" aria-label="Atletas da equipe">
+                <div className="section__head">
+                  <div>
+                    <h2>Atletas da equipe</h2>
+                    <p className="section__intro">
+                      Cada história é enviada pelo próprio atleta e só vai ao ar depois da
+                      aprovação do professor.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => navigate("vitrine")}
+                  >
+                    Ver todos os atletas
+                  </button>
+                </div>
+
+                {approvedStudents.length === 0 ? (
+                  <p className="notice">Ainda não há perfis aprovados para exibir.</p>
+                ) : (
+                  <div className="athletes">
+                    {approvedStudents.slice(0, 3).map((student) => (
+                      <StudentCard
+                        key={student.id}
+                        student={student}
+                        onSelectStudent={handleSelectStudent}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <section className="container section" aria-label="Onde treinamos">
+              <h2>Onde treinamos</h2>
+              <div className="units">
+                <div className="unit">
+                  <h3 className="unit__name">Campos Elíseos</h3>
+                  <p>
+                    Treinos estruturados com foco em segurança, técnica e evolução contínua.
+                  </p>
+                </div>
+                <div className="unit">
+                  <h3 className="unit__name">Jardim Primavera</h3>
+                  <p>
+                    Treinos estruturados com foco em segurança, técnica e evolução contínua.
+                  </p>
+                </div>
               </div>
+              <p className="section__intro">
+                Equipe técnica: Prof. Antônio César, Prof. César e Prof. Ezequiel.
+              </p>
             </section>
-          </section>
+
+            <div className="container">
+              <section className="cta on-dark" aria-label="Chamada para aula experimental">
+                <h2 className="cta__title">Venha conhecer o tatame da Hazaq</h2>
+                <button
+                  type="button"
+                  className="btn btn--yellow"
+                  onClick={() => navigate("contato")}
+                >
+                  Agendar aula experimental
+                </button>
+              </section>
+            </div>
+          </>
         )}
 
         {currentPage === "vitrine" && (
-          <section aria-label="Vitrine de alunos">
-            <h1>Histórias e Conquistas dos Alunos</h1>
-            <p>
-              Perfis exibidos apenas mediante consentimento LGPD (e autorização do
-              responsável legal quando o aluno é menor de idade).
-            </p>
+          <section className="container page" aria-label="Atletas">
+            <div className="page__head">
+              <h1>Histórias e conquistas dos atletas</h1>
+              <p className="page__lead">
+                Perfis exibidos apenas mediante consentimento LGPD (e autorização do
+                responsável legal quando o aluno é menor de idade).
+              </p>
+            </div>
 
-            <div>
-              <label>
-                Unidade:
+            <div className="filters">
+              <label className="field">
+                Unidade
                 <select
+                  className="input"
                   value={unitFilter}
                   onChange={(e) => setUnitFilter(e.target.value)}
                 >
@@ -185,9 +285,10 @@ export function App() {
                 </select>
               </label>
 
-              <label>
-                Turma:
+              <label className="field">
+                Turma
                 <select
+                  className="input"
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
                 >
@@ -197,9 +298,10 @@ export function App() {
                 </select>
               </label>
 
-              <label>
-                Tipo de conquista:
+              <label className="field">
+                Tipo de conquista
                 <select
+                  className="input"
                   value={achievementFilter}
                   onChange={(e) => setAchievementFilter(e.target.value)}
                 >
@@ -212,9 +314,12 @@ export function App() {
             </div>
 
             {filteredStudents.length === 0 ? (
-              <p>Nenhum perfil aprovado corresponde aos filtros selecionados.</p>
+              <p className="notice">
+                Nenhum perfil aprovado corresponde aos filtros. Escolha &quot;Todas&quot; para
+                ver a lista completa.
+              </p>
             ) : (
-              <div>
+              <div className="athletes">
                 {filteredStudents.map((student) => (
                   <StudentCard
                     key={student.id}
@@ -230,121 +335,150 @@ export function App() {
         {currentPage === "perfil-aluno" && selectedStudent && (
           <StudentProfileView
             student={selectedStudent}
-            onBackToShowcase={() => setCurrentPage("vitrine")}
-            onGoToTrial={() => setCurrentPage("contato")}
+            onBackToShowcase={() => navigate("vitrine")}
+            onGoToTrial={() => navigate("contato")}
           />
         )}
 
         {currentPage === "unidades" && (
-          <section aria-label="Unidades e equipe">
-            <h1>Unidades e Equipe Técnica</h1>
-            <p>
-              <strong>Unidade Campos Elíseos</strong> e <strong>Unidade Jardim Primavera</strong>{" "}
-              - Treinos estruturados com foco em segurança, técnica e evolução contínua.
+          <section className="container page" aria-label="Unidades e equipe">
+            <div className="page__head">
+              <h1>Unidades e equipe técnica</h1>
+              <p className="page__lead">
+                Treinos estruturados com foco em segurança, técnica e evolução contínua.
+              </p>
+            </div>
+
+            <div className="units">
+              <div className="unit">
+                <h2 className="unit__name">Unidade Campos Elíseos</h2>
+              </div>
+              <div className="unit">
+                <h2 className="unit__name">Unidade Jardim Primavera</h2>
+              </div>
+            </div>
+
+            <h2 className="page__subtitle">Equipe</h2>
+            <ul className="team">
+              <li>Prof. Antônio César</li>
+              <li>Prof. César</li>
+              <li>Prof. Ezequiel</li>
+            </ul>
+
+            <p className="page__lead">
+              Redes oficiais:{" "}
+              <a href="https://www.instagram.com/hazaqc.e/" target="_blank" rel="noopener noreferrer">
+                @hazaqc.e
+              </a>{" "}
+              e @hazaq_jiujitsu.
             </p>
-            <p>
-              <strong>Equipe:</strong> Prof. Antônio César, Prof. César e Prof. Ezequiel.
+
+            <p style={{ marginTop: "2rem" }}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => navigate("contato")}
+              >
+                Agendar aula experimental
+              </button>
             </p>
-            <p>
-              <strong>Redes oficiais:</strong> @hazaq_jiujitsu e @hazaqc.e.
-            </p>
-            <button type="button" onClick={() => setCurrentPage("contato")}>
-              Agendar aula experimental
-            </button>
           </section>
         )}
 
         {currentPage === "contato" && (
-          <section aria-label="Agendar aula experimental e contato">
-            <h1>Agendar Aula Experimental / Contato</h1>
-            <p>
-              Escolha a unidade e a turma de interesse. Caso seja para menor de idade,
-              informe o nome do responsável legal.
+          <section className="container page" aria-label="Agendar aula experimental e contato">
+            <div className="page__head">
+              <h1>Agendar aula experimental</h1>
+              <p className="page__lead">
+                Escolha a unidade e a turma de interesse. Se for para menor de idade, informe o
+                nome do responsável legal.
+              </p>
+            </div>
+
+            <p className="notice" style={{ marginBottom: "2rem" }}>
+              Versão de demonstração: este formulário ainda não envia a solicitação para a
+              equipe.
             </p>
 
             {trialSubmitted ? (
-              <div>
+              <div className="notice notice--ok" role="status">
                 <p>
-                  Solicitação registrada com consentimento LGPD para{" "}
-                  <strong>{trialName || "o aluno"}</strong> na unidade{" "}
-                  <strong>{trialUnit}</strong> ({trialClassType}).
+                  Solicitação simulada para <strong>{trialName || "o aluno"}</strong> na unidade{" "}
+                  <strong>{trialUnit}</strong> ({trialClassType}). Nada foi enviado à equipe.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTrialSubmitted(false);
-                    setTrialName("");
-                    setTrialGuardianName("");
-                    setTrialConsent(false);
-                  }}
-                >
-                  Nova solicitação
-                </button>
+                <p style={{ marginTop: "1rem" }}>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => {
+                      setTrialSubmitted(false);
+                      setTrialName("");
+                      setTrialGuardianName("");
+                      setTrialConsent(false);
+                    }}
+                  >
+                    Nova solicitação
+                  </button>
+                </p>
               </div>
             ) : (
-              <form onSubmit={handleTrialSubmit}>
-                <div>
-                  <label>
-                    Nome do aluno ou apelido:
+              <form className="form" onSubmit={handleTrialSubmit}>
+                <label className="field">
+                  Nome do aluno ou apelido
+                  <input
+                    className="input"
+                    type="text"
+                    value={trialName}
+                    onChange={(e) => setTrialName(e.target.value)}
+                    required
+                  />
+                </label>
+
+                <label className="field">
+                  Unidade
+                  <select
+                    className="input"
+                    value={trialUnit}
+                    onChange={(e) => setTrialUnit(e.target.value)}
+                  >
+                    <option value="Campos Elíseos">Campos Elíseos</option>
+                    <option value="Jardim Primavera">Jardim Primavera</option>
+                  </select>
+                </label>
+
+                <label className="field">
+                  Faixa etária e turma
+                  <select
+                    className="input"
+                    value={trialClassType}
+                    onChange={(e) => setTrialClassType(e.target.value)}
+                  >
+                    <option value="Infantil">Infantil</option>
+                    <option value="Juvenil">Juvenil</option>
+                    <option value="Adulto">Adulto</option>
+                  </select>
+                </label>
+
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={trialIsMinor}
+                    onChange={(e) => setTrialIsMinor(e.target.checked)}
+                  />
+                  <span>O aluno é menor de idade (exige identificação do responsável legal)</span>
+                </label>
+
+                {trialIsMinor && (
+                  <label className="field">
+                    Nome completo do responsável legal
                     <input
+                      className="input"
                       type="text"
-                      value={trialName}
-                      onChange={(e) => setTrialName(e.target.value)}
+                      value={trialGuardianName}
+                      onChange={(e) => setTrialGuardianName(e.target.value)}
                       required
                     />
                   </label>
-                </div>
-
-                <div>
-                  <label>
-                    Unidade:
-                    <select
-                      value={trialUnit}
-                      onChange={(e) => setTrialUnit(e.target.value)}
-                    >
-                      <option value="Campos Elíseos">Campos Elíseos</option>
-                      <option value="Jardim Primavera">Jardim Primavera</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div>
-                  <label>
-                    Faixa etária / turma:
-                    <select
-                      value={trialClassType}
-                      onChange={(e) => setTrialClassType(e.target.value)}
-                    >
-                      <option value="Infantil">Infantil</option>
-                      <option value="Juvenil">Juvenil</option>
-                      <option value="Adulto">Adulto</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={trialIsMinor}
-                      onChange={(e) => setTrialIsMinor(e.target.checked)}
-                    />
-                    O aluno é menor de idade (exige identificação do responsável legal)
-                  </label>
-                </div>
-
-                {trialIsMinor && (
-                  <div>
-                    <label>
-                      Nome completo do responsável legal:
-                      <input
-                        type="text"
-                        value={trialGuardianName}
-                        onChange={(e) => setTrialGuardianName(e.target.value)}
-                        required
-                      />
-                    </label>
-                  </div>
                 )}
 
                 <ConsentCheckbox
@@ -353,77 +487,91 @@ export function App() {
                   isMinorGuardianFlow={trialIsMinor}
                 />
 
-                <button type="submit" disabled={!trialConsent}>
-                  Enviar solicitação de aula experimental
-                </button>
+                <div>
+                  <button type="submit" className="btn btn--primary" disabled={!trialConsent}>
+                    Enviar solicitação de aula experimental
+                  </button>
+                </div>
               </form>
             )}
           </section>
         )}
 
         {currentPage === "privacidade" && (
-          <section aria-label="Política de privacidade e direitos LGPD">
-            <h1>Privacidade e Proteção de Dados (LGPD)</h1>
-            <p>
-              Dados sensíveis (condições de saúde, lesões, peso/medidas, idade exata,
-              documentos e dados de contato privados) não são exibidos publicamente por
-              padrão. Menores de idade exigem autorização e gestão do responsável legal.
-            </p>
+          <section className="container page" aria-label="Política de privacidade e direitos LGPD">
+            <div className="page__head">
+              <h1>Privacidade e proteção de dados (LGPD)</h1>
+              <p className="page__lead">
+                Dados sensíveis (condições de saúde, lesões, peso e medidas, idade exata,
+                documentos e contatos privados) não são exibidos publicamente por padrão.
+                Menores de idade exigem autorização e gestão do responsável legal.
+              </p>
+            </div>
 
-            <form onSubmit={handlePrivacyRequest}>
-              <h2>Solicitar ocultação ou exclusão de registro</h2>
+            <form className="form" onSubmit={handlePrivacyRequest}>
+              <h2 className="page__subtitle">Solicitar ocultação ou exclusão de registro</h2>
+
+              <label className="field">
+                Perfil
+                <select
+                  className="input"
+                  value={privacyTargetId}
+                  onChange={(e) => setPrivacyTargetId(e.target.value)}
+                >
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.displayNameOrNickname} ({s.unitName})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field">
+                Ação
+                <select
+                  className="input"
+                  value={privacyAction}
+                  onChange={(e) => setPrivacyAction(e.target.value as "ocultar" | "excluir")}
+                >
+                  <option value="ocultar">Ocultar da exibição pública</option>
+                  <option value="excluir">Excluir registro</option>
+                </select>
+              </label>
+
               <div>
-                <label>
-                  Perfil:
-                  <select
-                    value={privacyTargetId}
-                    onChange={(e) => setPrivacyTargetId(e.target.value)}
-                  >
-                    {students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.displayNameOrNickname} ({s.unitName})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <button type="submit" className="btn btn--primary">
+                  Aplicar solicitação LGPD
+                </button>
               </div>
-
-              <div>
-                <label>
-                  Ação:
-                  <select
-                    value={privacyAction}
-                    onChange={(e) =>
-                      setPrivacyAction(e.target.value as "ocultar" | "excluir")
-                    }
-                  >
-                    <option value="ocultar">Ocultar da exibição pública</option>
-                    <option value="excluir">Excluir registro</option>
-                  </select>
-                </label>
-              </div>
-
-              <button type="submit">Aplicar solicitação LGPD</button>
             </form>
 
-            {privacyFeedback && <p role="status">{privacyFeedback}</p>}
+            {privacyFeedback && (
+              <p className="notice notice--ok" role="status" style={{ marginTop: "1.5rem" }}>
+                {privacyFeedback}
+              </p>
+            )}
           </section>
         )}
 
         {currentPage === "aluno-responsavel" && (
-          <section aria-label="Área do aluno e responsável legal">
-            <h1>Área do Aluno / Responsável Legal</h1>
-            <p>
-              Perfis de menores exigem aprovação do responsável legal antes de entrarem
-              na fila de publicação. O titular ou responsável pode escolher exibir apelido
-              ou avatar em vez de foto e solicitar alteração, ocultação ou exclusão.
-            </p>
-            <ul>
+          <section className="container page" aria-label="Área do aluno e responsável legal">
+            <div className="page__head">
+              <h1>Área do aluno e responsável legal</h1>
+              <p className="page__lead">
+                Perfis de menores exigem aprovação do responsável legal antes de entrarem na
+                fila de publicação. O titular ou responsável pode escolher exibir apelido ou
+                avatar em vez de foto e solicitar alteração, ocultação ou exclusão.
+              </p>
+            </div>
+
+            <ul className="status-list">
               {students.map((student) => (
-                <li key={student.id}>
-                  <strong>{student.displayNameOrNickname}</strong> - Status:{" "}
-                  {student.moderationStatus} | Menor de idade:{" "}
-                  {student.isMinor ? "Sim" : "Não"}
+                <li key={student.id} className="status-list__item">
+                  <strong>{student.displayNameOrNickname}</strong>
+                  <span className="chip">Status: {student.moderationStatus}</span>
+                  <span className="chip">
+                    Menor de idade: {student.isMinor ? "sim" : "não"}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -431,27 +579,38 @@ export function App() {
         )}
 
         {currentPage === "moderacao" && (
-          <section aria-label="Simulação de perfil e fila de moderação">
-            <h1>Painel de Moderação - Professor / ADM</h1>
-            <div>
-              <label>
-                Simular perfil ativo:
+          <section
+            className="container page"
+            aria-label="Simulação de perfil e fila de moderação"
+          >
+            <div className="page__head">
+              <h1>Painel de moderação, professor e ADM</h1>
+              <p className="notice">
+                Simulação para demonstração: na versão final, o acesso exige login.
+              </p>
+            </div>
+
+            <div className="filters">
+              <label className="field">
+                Simular perfil ativo
                 <select
+                  className="input"
                   value={activeRole}
                   onChange={(e) => setActiveRole(e.target.value as UserRole)}
                 >
                   <option value="visitor">Visitante</option>
                   <option value="student">Aluno</option>
-                  <option value="guardian">Responsável Legal</option>
-                  <option value="professor">Professor da Turma</option>
+                  <option value="guardian">Responsável legal</option>
+                  <option value="professor">Professor da turma</option>
                   <option value="admin">Administrador (ADM)</option>
                 </select>
               </label>
 
               {activeRole === "professor" && (
-                <label>
-                  ID do Professor:
+                <label className="field">
+                  Professor
                   <select
+                    className="input"
                     value={currentUserId}
                     onChange={(e) => setCurrentUserId(e.target.value)}
                   >
@@ -473,11 +632,69 @@ export function App() {
         )}
       </main>
 
-      <footer>
-        <p>
-          HAZÁQ C.E/JP - Campos Elíseos e Jardim Primavera | @hazaq_jiujitsu • @hazaqc.e |
-          ATITUDE | VONTADE | DISCIPLINA
-        </p>
+      <footer className="site-footer">
+        <div className="container">
+          <div className="site-footer__grid">
+            <div>
+              <div className="site-footer__brand">
+                <img className="site-footer__logo" src={logoUrl} alt="" width="56" height="56" />
+                <p className="site-footer__title">HAZÁQ C.E/JP</p>
+              </div>
+              <p>Academia de Jiu-Jitsu em Campos Elíseos e Jardim Primavera.</p>
+              <p className="site-footer__motto">ATITUDE | VONTADE | DISCIPLINA</p>
+            </div>
+            <div>
+              <p className="site-footer__title">Redes</p>
+              <ul className="site-footer__list">
+                <li>
+                  <a
+                    href="https://www.instagram.com/hazaqc.e/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Instagram @hazaqc.e
+                  </a>
+                </li>
+                <li>Instagram @hazaq_jiujitsu</li>
+              </ul>
+            </div>
+            <div>
+              <p className="site-footer__title">Para atletas e professores</p>
+              <ul className="site-footer__list">
+                <li>
+                  <button
+                    type="button"
+                    className="footer-link"
+                    onClick={() => navigate("privacidade")}
+                  >
+                    Privacidade (LGPD)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="footer-link"
+                    onClick={() => navigate("aluno-responsavel")}
+                  >
+                    Área do aluno e responsável
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="footer-link"
+                    onClick={() => navigate("moderacao")}
+                  >
+                    Painel de professores e ADM
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="site-footer__legal">
+            Versão de demonstração: os perfis de atletas exibidos são exemplos fictícios.
+          </p>
+        </div>
       </footer>
     </div>
   );

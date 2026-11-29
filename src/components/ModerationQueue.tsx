@@ -18,7 +18,7 @@ export const ModerationQueue: React.FC<ModerationQueueProps> = ({
 }) => {
   if (role !== "professor" && role !== "admin") {
     return (
-      <section aria-label="Acesso restrito">
+      <section className="panel" aria-label="Acesso restrito">
         <p>Área restrita a professores autorizados e à administração.</p>
       </section>
     );
@@ -32,29 +32,34 @@ export const ModerationQueue: React.FC<ModerationQueueProps> = ({
   });
 
   return (
-    <section aria-label="Fila de aprovação de alunos">
-      <h2>Fila de Aprovação ({role === "admin" ? "ADM" : "Professor da Turma"})</h2>
-      <p>
-        Regra ativa: basta a aprovação de <strong>1 avaliador</strong> (professor da
-        turma do aluno ou ADM) após confirmação do consentimento LGPD.
+    <section className="panel" aria-label="Fila de aprovação de alunos">
+      <h2 className="panel__title">
+        Fila de aprovação ({role === "admin" ? "ADM" : "Professor da turma"})
+      </h2>
+      <p className="panel__text">
+        Regra ativa: basta a aprovação de <strong>1 avaliador</strong> (professor da turma do
+        aluno ou ADM) após confirmação do consentimento LGPD.
       </p>
 
       {visibleStudents.length === 0 ? (
-        <p>Não há envios pendentes no momento.</p>
+        <p className="panel__text">Não há envios pendentes no momento.</p>
       ) : (
-        <ul>
+        <ul className="queue">
           {visibleStudents.map((student) => {
             const canPublish =
               student.lgpdConsentAccepted &&
               (!student.isMinor || student.guardianApprovalStatus === "aprovado");
 
             return (
-              <li key={student.id}>
-                <strong>{student.displayNameOrNickname}</strong> - {student.unitName} /{" "}
-                {student.classGroup} ({student.trainingDuration})
-                <div>
+              <li key={student.id} className="queue__item">
+                <strong>{student.displayNameOrNickname}</strong>
+                <span className="queue__meta">
+                  {student.unitName}, {student.classGroup} (treina há {student.trainingDuration})
+                </span>
+                <div className="queue__actions">
                   <button
                     type="button"
+                    className="btn btn--primary btn--sm"
                     disabled={!canPublish}
                     onClick={() =>
                       onApprove(
@@ -67,6 +72,7 @@ export const ModerationQueue: React.FC<ModerationQueueProps> = ({
                   </button>
                   <button
                     type="button"
+                    className="btn btn--ghost btn--sm"
                     onClick={() =>
                       onRequestAdjustment(
                         student.id,
@@ -78,7 +84,7 @@ export const ModerationQueue: React.FC<ModerationQueueProps> = ({
                   </button>
                 </div>
                 {!canPublish && (
-                  <small>
+                  <small className="queue__hint">
                     Aguardando aceite LGPD ou aprovação prévia do responsável legal.
                   </small>
                 )}

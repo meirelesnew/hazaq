@@ -1,5 +1,6 @@
 import React from "react";
 import type { StudentProfile } from "../types/aluno";
+import { Avatar } from "./Avatar";
 
 interface StudentCardProps {
   student: StudentProfile;
@@ -10,34 +11,26 @@ export const StudentCard: React.FC<StudentCardProps> = ({
   student,
   onSelectStudent,
 }) => {
-  const showPhoto =
-    !student.useAvatarInsteadOfPhoto && Boolean(student.avatarOrPhotoUrl);
-
   return (
-    <article>
-      {showPhoto ? (
-        <img
-          src={student.avatarOrPhotoUrl}
-          alt={`Foto autorizada de ${student.displayNameOrNickname}`}
-          loading="lazy"
-        />
-      ) : (
-        <div aria-hidden="true">{student.displayNameOrNickname.slice(0, 2).toUpperCase()}</div>
-      )}
-
-      <h3>{student.displayNameOrNickname}</h3>
-      <p>
-        {student.unitName} • {student.classGroup}
-      </p>
-      <p>Tempo de treino: {student.trainingDuration}</p>
-
-      {student.achievementsSummary.length > 0 && (
-        <p>Destaque: {student.achievementsSummary[0]}</p>
-      )}
-
-      <button type="button" onClick={() => onSelectStudent(student.id)}>
-        Ver história completa
-      </button>
+    <article className="athlete">
+      <Avatar student={student} size="md" />
+      <div className="athlete__info">
+        <h3 className="athlete__name">{student.displayNameOrNickname}</h3>
+        <p className="athlete__meta">{student.unitName}</p>
+        <p className="athlete__meta">
+          {student.classGroup}, treina há {student.trainingDuration}
+        </p>
+        {student.achievementsSummary.length > 0 && (
+          <p className="athlete__highlight">{student.achievementsSummary[0]}</p>
+        )}
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => onSelectStudent(student.id)}
+        >
+          Ler a história completa
+        </button>
+      </div>
     </article>
   );
 };
