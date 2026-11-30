@@ -64,6 +64,7 @@ export function App() {
   const [achievementFilter, setAchievementFilter] = useState<string>("todas");
 
   const [trialName, setTrialName] = useState("");
+  const [trialContact, setTrialContact] = useState("");
   const [trialUnit, setTrialUnit] = useState("Campos Elíseos");
   const [trialClassType, setTrialClassType] = useState("Adulto");
   const [trialIsMinor, setTrialIsMinor] = useState(false);
@@ -75,6 +76,7 @@ export function App() {
   const [privacyTargetId, setPrivacyTargetId] = useState<string>("aluno-1");
   const [privacyAction, setPrivacyAction] = useState<"ocultar" | "excluir">("ocultar");
   const [privacyFeedback, setPrivacyFeedback] = useState<string>("");
+  const [privacyContact, setPrivacyContact] = useState<string>("");
 
   useEffect(() => {
     document.title = PAGE_TITLES[currentPage] ?? PAGE_TITLES.home;
@@ -129,19 +131,42 @@ export function App() {
     patchStudent(studentId, { moderationStatus: "ajustar" });
   };
 
+  // Perfil escolhido no formulário de privacidade (o id guardado pode não existir mais na lista).
+  const effectivePrivacyTargetId = students.some((s) => s.id === privacyTargetId)
+    ? privacyTargetId
+    : (students[0]?.id ?? "");
+
   const handlePrivacyRequest = async (e: FormEvent) => {
     e.preventDefault();
-    if (privacyAction === "excluir") {
-      removeStudent(privacyTargetId);
-      setPrivacyFeedback("Registro removido conforme solicitação LGPD.");
-    } else {
-      patchStudent(privacyTargetId, { moderationStatus: "oculto" });
-      setPrivacyFeedback("Perfil ocultado da exibição pública conforme solicitação LGPD.");
+    if (!effectivePrivacyTargetId) return;
+
+    if (isFirebaseConfigured) {
+      // Com o banco real, o visitante apenas REGISTRA o pedido. Quem oculta ou exclui o perfil
+      // é a equipe (professor/ADM), depois de confirmar a identidade pelo contato informado.
+      try {
+        await createPrivacyRequest({
+          studentId: effectivePrivacyTargetId,
+          action: privacyAction,
+          contact: privacyContact.trim(),
+        });
+        setPrivacyContact("");
+        setPrivacyFeedback(
+          "Solicitação registrada. A equipe vai confirmar sua identidade pelo contato informado antes de ocultar ou excluir o perfil."
+        );
+      } catch (error) {
+        console.warn("Não foi possível registrar a solicitação LGPD:", error);
+        setPrivacyFeedback("Não foi possível registrar agora. Tente novamente em instantes.");
+      }
+      return;
     }
-    try {
-      await createPrivacyRequest({ studentId: privacyTargetId, action: privacyAction });
-    } catch (error) {
-      console.warn("Não foi possível registrar a solicitação LGPD:", error);
+
+    // Modo demonstração (sem Firebase): simula o efeito localmente.
+    if (privacyAction === "excluir") {
+      removeStudent(effectivePrivacyTargetId);
+      setPrivacyFeedback("Demonstração: registro removido apenas neste navegador.");
+    } else {
+      patchStudent(effectivePrivacyTargetId, { moderationStatus: "oculto" });
+      setPrivacyFeedback("Demonstração: perfil ocultado apenas neste navegador.");
     }
   };
 
@@ -158,7 +183,8 @@ export function App() {
           unit: trialUnit,
           classType: trialClassType,
           isMinor: trialIsMinor,
-          guardianName: trialGuardianName || undefined,
+          guardianName: trialGuardianName.trim() || undefined,
+          contact: trialContact.trim(),
           lgpdConsentAccepted: true,
         });
       } catch (error) {
@@ -447,11 +473,12 @@ export function App() {
               </p>
             </div>
 
-            <p className="notice" style={{ marginBottom: "2rem" }}>
-              {isFirebaseConfigured
-                ? "Solicitação gravada no Firebase (coleção trialRequests) e visível para a equipe."
-                : "Versão de demonstração: configure o .env com as chaves do Firebase para enviar as solicitações de verdade."}
-            </p>
+            {!isFirebaseConfigured && (
+              <p className="notice" style={{ marginBottom: "2rem" }}>
+                Versão de demonstração: este formulário ainda não envia a solicitação para a
+                equipe.
+              </p>
+            )}
 
             {trialSubmitted ? (
               <div className="notice notice--ok" role="status">
@@ -477,6 +504,7 @@ export function App() {
                     onClick={() => {
                       setTrialSubmitted(false);
                       setTrialName("");
+                      setTrialContact("");
                       setTrialGuardianName("");
                       setTrialConsent(false);
                     }}
@@ -495,6 +523,23 @@ export function App() {
                     value={trialName}
                     onChange={(e) => setTrialName(e.target.value)}
                     required
+                    minLength={2}
+                    maxLength={80}
+                  />
+                </label>
+
+                <label className="field">
+                  WhatsApp ou telefone para contato
+                  <input
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={trialContact}
+                    onChange={(e) => setTrialContact(e.target.value)}
+                    required
+                    minLength={8}
+                    maxLength={40}
                   />
                 </label>
 
@@ -585,7 +630,7 @@ export function App() {
                 Perfil
                 <select
                   className="input"
-                  value={privacyTargetId}
+                  value={effectivePrivacyTargetId}
                   onChange={(e) => setPrivacyTargetId(e.target.value)}
                 >
                   {students.map((s) => (
@@ -608,9 +653,22 @@ export function App() {
                 </select>
               </label>
 
+              <label className="field">
+                Seu WhatsApp ou e-mail (para a equipe confirmar sua identidade)
+                <input
+                  className="input"
+                  type="text"
+                  value={privacyContact}
+                  onChange={(e) => setPrivacyContact(e.target.value)}
+                  required
+                  minLength={8}
+                  maxLength={100}
+                />
+              </label>
+
               <div>
                 <button type="submit" className="btn btn--primary">
-                  Aplicar solicitação LGPD
+                  Enviar solicitação
                 </button>
               </div>
             </form>
@@ -705,7 +763,7 @@ export function App() {
                   </label>
                 )}
 
-                {source === "mock" && (
+                {source === "mock" && import.meta.env.DEV && (
                   <label className="field">
                     Base de dados
                     <span className="input" style={{ display: "block" }}>

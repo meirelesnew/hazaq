@@ -25,6 +25,8 @@ export interface TrialRequest {
   classType: string;
   isMinor: boolean;
   guardianName?: string;
+  /** WhatsApp ou telefone para a equipe responder. */
+  contact: string;
   lgpdConsentAccepted: boolean;
   submittedByUid?: string;
 }
@@ -32,6 +34,8 @@ export interface TrialRequest {
 export interface PrivacyRequest {
   studentId: string;
   action: "ocultar" | "excluir";
+  /** Contato (WhatsApp ou e-mail) para a equipe confirmar a identidade do titular. */
+  contact: string;
   requesterUid?: string;
 }
 
@@ -62,7 +66,11 @@ export function useStudents(profile: UserProfile | null) {
     const base = collection(db, COLLECTION);
     const q = moderator
       ? query(base)
-      : query(base, where("moderationStatus", "==", "aprovado"));
+      : query(
+          base,
+          where("moderationStatus", "==", "aprovado"),
+          where("lgpdConsentAccepted", "==", true)
+        );
 
     const unsubscribe = onSnapshot(
       q,
@@ -129,8 +137,11 @@ export function useStudents(profile: UserProfile | null) {
   const createTrialRequest = useCallback(
     async (request: TrialRequest): Promise<void> => {
       if (!isFirebaseConfigured) return; // modo demonstração local
+      const { guardianName, ...rest } = request;
       await addDoc(collection(getDb(), "trialRequests"), {
-        ...request,
+        ...rest,
+        // O Firestore recusa campos "undefined": só envia o responsável quando existir.
+        ...(guardianName ? { guardianName } : {}),
         submittedByUid: uid ?? null,
         createdAt: serverTimestamp(),
       });
