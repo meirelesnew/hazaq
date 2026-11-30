@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import logoUrl from "../assets/logo.png";
+import { useAuth } from "../lib/authContext";
 
 interface HeaderProps {
   currentPage: string;
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
 export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
   const [open, setOpen] = useState(false);
   const activeId = currentPage === "perfil-aluno" ? "vitrine" : currentPage;
+  const { ready, user, profile, error, signInWithGoogle, logout } = useAuth();
 
   const go = (page: string) => {
     setOpen(false);
@@ -78,6 +80,39 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
           >
             Agendar aula experimental
           </button>
+
+          <div className="nav__auth">
+            {error && <span className="nav__auth-error">{error}</span>}
+            {ready && user ? (
+              <>
+                <span className="chip" title={profile?.email ?? undefined}>
+                  {profile?.displayName ?? profile?.email ?? "Conectado"}
+                </span>
+                <button
+                  type="button"
+                  className="nav__link"
+                  onClick={() => {
+                    setOpen(false);
+                    void logout();
+                  }}
+                >
+                  Sair
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="nav__link"
+                onClick={() => {
+                  setOpen(false);
+                  void signInWithGoogle();
+                }}
+              >
+                Entrar com Google
+              </button>
+            )}
+          </div>
+
           <div className="nav__extra">
             <button
               type="button"

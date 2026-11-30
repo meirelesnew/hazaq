@@ -324,6 +324,26 @@ button {
   display: none;
 }
 
+.nav__auth {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.75rem;
+}
+
+.nav__auth .chip {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav__auth-error {
+  color: var(--red);
+  font-size: 0.8rem;
+  max-width: 16rem;
+}
+
 .menu-toggle {
   display: none;
   align-items: center;
@@ -403,6 +423,12 @@ button {
     display: flex;
     flex-direction: column;
     margin-top: 0.75rem;
+  }
+
+  .nav__auth {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0.75rem 0 0;
   }
 }
 

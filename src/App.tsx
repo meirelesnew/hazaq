@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import "./styles/theme.css";
 import logoUrl from "./assets/logo.png";
-import { INITIAL_STUDENTS } from "./data/mockAlunos";
 import { DESTAQUES_EVENTOS } from "./data/eventos";
-import type { StudentProfile, UserRole } from "./types/aluno";
+import type { UserRole } from "./types/aluno";
+import { useAuth } from "./lib/authContext";
+import { useStudents } from "./lib/students";
+import { isFirebaseConfigured } from "./lib/firebase";
 import { Header } from "./components/Header";
 import { HeroCarousel } from "./components/HeroCarousel";
 import { StudentCard } from "./components/StudentCard";
@@ -23,12 +25,39 @@ const PAGE_TITLES: Record<string, string> = {
   moderacao: "Painel de moderação | HAZÁQ C.E/JP",
 };
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  visitor: "Visitante",
+  student: "Aluno",
+  guardian: "Responsável legal",
+  professor: "Professor da turma",
+  admin: "Administrador (ADM)",
+};
+
 export function App() {
   const [currentPage, setCurrentPage] = useState<string>("home");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
-  const [students, setStudents] = useState<StudentProfile[]>(INITIAL_STUDENTS);
-  const [activeRole, setActiveRole] = useState<UserRole>("visitor");
-  const [currentUserId, setCurrentUserId] = useState<string>("prof-cesar");
+
+  const { ready: authReady, user, profile, signInWithGoogle } = useAuth();
+  const {
+    students,
+    source,
+    loading: studentsLoading,
+    notice: studentsNotice,
+    patchStudent,
+    removeStudent,
+    createTrialRequest,
+    createPrivacyRequest,
+    publishDemoStudents,
+  } = useStudents(profile);
+
+  const activeRole: UserRole = profile?.role ?? "visitor";
+  const isModerator = activeRole === "professor" || activeRole === "admin";
+
+  // Professores podem declarar o próprio código (ex.: "prof-cesar") para a fila.
+  const [professorCodeOverride, setProfessorCodeOverride] = useState<string>("");
+  const currentUserId = professorCodeOverride || profile?.professorCode || profile?.uid || "";
+
+  const [publishState, setPublishState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
   const [unitFilter, setUnitFilter] = useState<string>("todas");
   const [classFilter, setClassFilter] = useState<string>("todas");
@@ -41,6 +70,7 @@ export function App() {
   const [trialGuardianName, setTrialGuardianName] = useState("");
   const [trialConsent, setTrialConsent] = useState(false);
   const [trialSubmitted, setTrialSubmitted] = useState(false);
+  const [trialError, setTrialError] = useState("");
 
   const [privacyTargetId, setPrivacyTargetId] = useState<string>("aluno-1");
   const [privacyAction, setPrivacyAction] = useState<"ocultar" | "excluir">("ocultar");
@@ -89,52 +119,66 @@ export function App() {
   };
 
   const handleApproveStudent = (studentId: string, approverLabel: string) => {
-    setStudents((prev) =>
-      prev.map((item) =>
-        item.id === studentId
-          ? {
-              ...item,
-              moderationStatus: "aprovado",
-              approvedBy: approverLabel,
-            }
-          : item
-      )
-    );
+    patchStudent(studentId, {
+      moderationStatus: "aprovado",
+      approvedBy: approverLabel,
+    });
   };
 
   const handleRequestAdjustment = (studentId: string) => {
-    setStudents((prev) =>
-      prev.map((item) =>
-        item.id === studentId
-          ? {
-              ...item,
-              moderationStatus: "ajustar",
-            }
-          : item
-      )
-    );
+    patchStudent(studentId, { moderationStatus: "ajustar" });
   };
 
-  const handlePrivacyRequest = (e: FormEvent) => {
+  const handlePrivacyRequest = async (e: FormEvent) => {
     e.preventDefault();
     if (privacyAction === "excluir") {
-      setStudents((prev) => prev.filter((item) => item.id !== privacyTargetId));
+      removeStudent(privacyTargetId);
       setPrivacyFeedback("Registro removido conforme solicitação LGPD.");
     } else {
-      setStudents((prev) =>
-        prev.map((item) =>
-          item.id === privacyTargetId ? { ...item, moderationStatus: "oculto" } : item
-        )
-      );
+      patchStudent(privacyTargetId, { moderationStatus: "oculto" });
       setPrivacyFeedback("Perfil ocultado da exibição pública conforme solicitação LGPD.");
+    }
+    try {
+      await createPrivacyRequest({ studentId: privacyTargetId, action: privacyAction });
+    } catch (error) {
+      console.warn("Não foi possível registrar a solicitação LGPD:", error);
     }
   };
 
-  const handleTrialSubmit = (e: FormEvent) => {
+  const handleTrialSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!trialConsent) return;
     if (trialIsMinor && !trialGuardianName.trim()) return;
+
+    setTrialError("");
+    if (isFirebaseConfigured) {
+      try {
+        await createTrialRequest({
+          name: trialName,
+          unit: trialUnit,
+          classType: trialClassType,
+          isMinor: trialIsMinor,
+          guardianName: trialGuardianName || undefined,
+          lgpdConsentAccepted: true,
+        });
+      } catch (error) {
+        console.warn("Falha ao enviar a solicitação:", error);
+        setTrialError("Não foi possível enviar agora. Tente novamente em instantes.");
+        return;
+      }
+    }
     setTrialSubmitted(true);
+  };
+
+  const handlePublishDemo = async () => {
+    setPublishState("busy");
+    try {
+      await publishDemoStudents();
+      setPublishState("done");
+    } catch (error) {
+      console.warn("Falha ao publicar dados de exemplo:", error);
+      setPublishState("error");
+    }
   };
 
   return (
@@ -146,6 +190,12 @@ export function App() {
       <Header currentPage={currentPage} onNavigate={navigate} />
 
       <main id="conteudo">
+        {studentsLoading && (
+          <p className="container notice" role="status">
+            Carregando dados do Firebase…
+          </p>
+        )}
+
         {currentPage === "home" && (
           <>
             <section className="container hero" aria-label="Apresentação da academia">
@@ -270,6 +320,8 @@ export function App() {
                 responsável legal quando o aluno é menor de idade).
               </p>
             </div>
+
+            {studentsNotice && <p className="notice">{studentsNotice}</p>}
 
             <div className="filters">
               <label className="field">
@@ -396,15 +448,27 @@ export function App() {
             </div>
 
             <p className="notice" style={{ marginBottom: "2rem" }}>
-              Versão de demonstração: este formulário ainda não envia a solicitação para a
-              equipe.
+              {isFirebaseConfigured
+                ? "Solicitação gravada no Firebase (coleção trialRequests) e visível para a equipe."
+                : "Versão de demonstração: configure o .env com as chaves do Firebase para enviar as solicitações de verdade."}
             </p>
 
             {trialSubmitted ? (
               <div className="notice notice--ok" role="status">
                 <p>
-                  Solicitação simulada para <strong>{trialName || "o aluno"}</strong> na unidade{" "}
-                  <strong>{trialUnit}</strong> ({trialClassType}). Nada foi enviado à equipe.
+                  {isFirebaseConfigured ? (
+                    <>
+                      Solicitação registrada para <strong>{trialName || "o aluno"}</strong> na
+                      unidade <strong>{trialUnit}</strong> ({trialClassType}). A equipe entrará
+                      em contato.
+                    </>
+                  ) : (
+                    <>
+                      Solicitação simulada para <strong>{trialName || "o aluno"}</strong> na
+                      unidade <strong>{trialUnit}</strong> ({trialClassType}). Nada foi enviado
+                      à equipe.
+                    </>
+                  )}
                 </p>
                 <p style={{ marginTop: "1rem" }}>
                   <button
@@ -486,6 +550,12 @@ export function App() {
                   onChange={setTrialConsent}
                   isMinorGuardianFlow={trialIsMinor}
                 />
+
+                {trialError && (
+                  <p className="notice" role="alert">
+                    {trialError}
+                  </p>
+                )}
 
                 <div>
                   <button type="submit" className="btn btn--primary" disabled={!trialConsent}>
@@ -579,47 +649,89 @@ export function App() {
         )}
 
         {currentPage === "moderacao" && (
-          <section
-            className="container page"
-            aria-label="Simulação de perfil e fila de moderação"
-          >
+          <section className="container page" aria-label="Fila de moderação">
             <div className="page__head">
               <h1>Painel de moderação, professor e ADM</h1>
-              <p className="notice">
-                Simulação para demonstração: na versão final, o acesso exige login.
-              </p>
-            </div>
-
-            <div className="filters">
-              <label className="field">
-                Simular perfil ativo
-                <select
-                  className="input"
-                  value={activeRole}
-                  onChange={(e) => setActiveRole(e.target.value as UserRole)}
-                >
-                  <option value="visitor">Visitante</option>
-                  <option value="student">Aluno</option>
-                  <option value="guardian">Responsável legal</option>
-                  <option value="professor">Professor da turma</option>
-                  <option value="admin">Administrador (ADM)</option>
-                </select>
-              </label>
-
-              {activeRole === "professor" && (
-                <label className="field">
-                  Professor
-                  <select
-                    className="input"
-                    value={currentUserId}
-                    onChange={(e) => setCurrentUserId(e.target.value)}
-                  >
-                    <option value="prof-cesar">prof-cesar (Campos Elíseos)</option>
-                    <option value="prof-antonio">prof-antonio (Jardim Primavera)</option>
-                  </select>
-                </label>
+              {!authReady ? (
+                <p className="page__lead">Verificando sessão…</p>
+              ) : user ? (
+                <p className="page__lead">
+                  Conectado como <strong>{profile?.displayName ?? profile?.email}</strong> —
+                  perfil: <span className="chip">{ROLE_LABELS[activeRole]}</span>
+                </p>
+              ) : (
+                <p className="notice">
+                  Acesso restrito: entre com sua conta Google para ver a fila de moderação.
+                </p>
               )}
             </div>
+
+            {studentsNotice && <p className="notice">{studentsNotice}</p>}
+
+            {authReady && !user && (
+              <p>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => void signInWithGoogle()}
+                >
+                  Entrar com Google
+                </button>
+              </p>
+            )}
+
+            {user && !isModerator && (
+              <p className="notice">
+                Seu perfil está como <strong>{ROLE_LABELS[activeRole]}</strong>. Para liberar
+                professor/ADM, um administrador altera o campo <code>role</code> do seu
+                documento em Firestore → coleção <code>users</code>.
+              </p>
+            )}
+
+            {user && isModerator && (
+              <div className="filters">
+                {activeRole === "professor" && (
+                  <label className="field">
+                    Código do professor (para conferir a própria turma)
+                    <select
+                      className="input"
+                      value={professorCodeOverride || profile?.professorCode || ""}
+                      onChange={(e) => setProfessorCodeOverride(e.target.value)}
+                    >
+                      <option value="">(meu uid) {profile?.uid}</option>
+                      <option value="prof-cesar">prof-cesar (Campos Elíseos)</option>
+                      <option value="prof-antonio">prof-antonio (Jardim Primavera)</option>
+                    </select>
+                  </label>
+                )}
+
+                {source === "mock" && (
+                  <label className="field">
+                    Base de dados
+                    <span className="input" style={{ display: "block" }}>
+                      Dados locais de demonstração (Firestore vazio ou indisponível)
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      style={{ marginTop: "0.75rem" }}
+                      disabled={publishState === "busy" || !isFirebaseConfigured}
+                      onClick={() => void handlePublishDemo()}
+                    >
+                      {publishState === "busy"
+                        ? "Publicando…"
+                        : "Publicar dados de exemplo no Firestore"}
+                    </button>
+                    {publishState === "done" && (
+                      <small> Publicados. A página passa a ler do Firestore.</small>
+                    )}
+                    {publishState === "error" && (
+                      <small> Falha ao publicar. Verifique as regras do Firestore.</small>
+                    )}
+                  </label>
+                )}
+              </div>
+            )}
 
             <ModerationQueue
               role={activeRole}

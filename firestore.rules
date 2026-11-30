@@ -1,0 +1,155 @@
+rules_version = '2';
+
+// Regras do HAZÁQ C.E/JP.
+// Cole em: Console do Firebase > Firestore Database > Regras > Publicar.
+// Tudo que não está listado aqui é NEGADO por padrão.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Funções de apoio
+    // ---------------------------------------------------------------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasUserDoc() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return hasUserDoc() && myRole() == 'admin';
+    }
+
+    function isProfessor() {
+      return hasUserDoc() && myRole() == 'professor';
+    }
+
+    function isModerator() {
+      return isAdmin() || isProfessor();
+    }
+
+    // Código do professor (ex.: "prof-cesar"). Só o ADM altera esse campo.
+    function myProfessorCode() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('professorCode', '');
+    }
+
+    // ---------------------------------------------------------------
+    // Perfis de atleta
+    // ---------------------------------------------------------------
+    match /students/{studentId} {
+      // Público: só perfil APROVADO e com consentimento LGPD.
+      // Professores e ADM enxergam todos (fila de aprovação).
+      // O site faz a consulta com os mesmos dois filtros (veja src/lib/students.ts).
+      allow read: if (resource.data.moderationStatus == 'aprovado'
+                      && resource.data.lgpdConsentAccepted == true)
+                  || isModerator();
+
+      // Criar perfil: só o ADM por enquanto.
+      allow create: if isAdmin();
+
+      // Editar: ADM edita tudo. Professor só mexe na moderação dos alunos da SUA turma
+      // e só aprova se houver consentimento (e aprovação do responsável, se menor).
+      allow update: if isAdmin()
+        || (isProfessor()
+            && resource.data.assignedProfessorId == myProfessorCode()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['moderationStatus', 'approvedBy'])
+            && request.resource.data.moderationStatus
+                 in ['aprovado', 'ajustar', 'aguardando_aprovacao', 'oculto']
+            && (request.resource.data.moderationStatus != 'aprovado'
+                || (resource.data.lgpdConsentAccepted == true
+                    && (resource.data.isMinor == false
+                        || resource.data.guardianApprovalStatus == 'aprovado'))));
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Contas de usuário (papéis: student | guardian | professor | admin)
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // No 1º login o app cria o próprio documento, sempre como "student".
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys()
+             .hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.createdAt == request.time;
+
+      // O dono só pode trocar nome e foto. Papel e professorCode: só o ADM.
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['displayName', 'photoURL']));
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Pedidos de aula experimental (formulário público, com validação)
+    // ---------------------------------------------------------------
+    match /trialRequests/{requestId} {
+      allow create: if request.resource.data.keys()
+            .hasOnly(['name', 'unit', 'classType', 'isMinor', 'guardianName',
+                      'contact', 'lgpdConsentAccepted', 'submittedByUid', 'createdAt'])
+        && request.resource.data.keys()
+            .hasAll(['name', 'unit', 'classType', 'isMinor', 'contact',
+                     'lgpdConsentAccepted', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.unit in ['Campos Elíseos', 'Jardim Primavera']
+        && request.resource.data.classType in ['Infantil', 'Juvenil', 'Adulto']
+        && request.resource.data.isMinor is bool
+        && request.resource.data.contact is string
+        && request.resource.data.contact.size() >= 8
+        && request.resource.data.contact.size() <= 40
+        && request.resource.data.lgpdConsentAccepted == true
+        && request.resource.data.createdAt == request.time
+        && (!request.resource.data.keys().hasAny(['guardianName'])
+            || (request.resource.data.guardianName is string
+                && request.resource.data.guardianName.size() <= 80))
+        && (request.resource.data.isMinor == false
+            || request.resource.data.keys().hasAny(['guardianName']))
+        && request.resource.data.get('submittedByUid', null)
+            == (signedIn() ? request.auth.uid : null);
+
+      allow read: if isModerator();
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Pedidos LGPD (ocultar/excluir). O visitante só REGISTRA o pedido;
+    // quem aplica é a equipe, depois de confirmar a identidade.
+    // ---------------------------------------------------------------
+    match /privacyRequests/{requestId} {
+      allow create: if request.resource.data.keys()
+            .hasOnly(['studentId', 'action', 'contact', 'requesterUid', 'createdAt'])
+        && request.resource.data.keys()
+            .hasAll(['studentId', 'action', 'contact', 'createdAt'])
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.size() > 0
+        && request.resource.data.studentId.size() <= 100
+        && request.resource.data.action in ['ocultar', 'excluir']
+        && request.resource.data.contact is string
+        && request.resource.data.contact.size() >= 8
+        && request.resource.data.contact.size() <= 100
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.get('requesterUid', null)
+            == (signedIn() ? request.auth.uid : null);
+
+      allow read: if isModerator();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

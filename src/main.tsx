@@ -6,9 +6,12 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/outfit/latin-600.css'
 import '@fontsource/outfit/latin-700.css'
 import App from './App.tsx'
+import { AuthProvider } from './lib/auth.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>,
 )
