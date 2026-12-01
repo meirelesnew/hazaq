@@ -78,8 +78,11 @@ export function useStudents(profile: UserProfile | null) {
         if (snapshot.empty) {
           // Coleção ainda não populada: mantém os dados de demonstração locais.
           setSource("mock");
+          // Aviso técnico só para a equipe; o público vê os exemplos com o aviso do rodapé.
           setNotice(
-            'Coleção "students" vazia no Firestore. Use "Publicar dados de exemplo" no painel de moderação para popular.'
+            moderator
+              ? "Ainda não há atletas cadastrados no banco de dados. Os perfis exibidos são exemplos fictícios."
+              : null
           );
         } else {
           setStudents(snapshot.docs.map((item) => toStudent(item.id, item.data())));
@@ -92,7 +95,9 @@ export function useStudents(profile: UserProfile | null) {
         console.warn("Firestore indisponível, usando dados locais:", error);
         setSource("mock");
         setNotice(
-          "Não foi possível ler o Firestore (verifique as regras e o banco de dados). Exibindo dados locais de demonstração."
+          moderator
+            ? "Não foi possível ler o Firestore (verifique as regras e o banco de dados). Exibindo dados locais de demonstração."
+            : null
         );
         setLoading(false);
       }

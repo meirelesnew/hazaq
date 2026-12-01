@@ -10,15 +10,16 @@ interface HeaderProps {
 const NAV_ITEMS = [
   { id: "home", label: "Início" },
   { id: "vitrine", label: "Atletas" },
-  { id: "unidades", label: "Unidades e equipe" },
+  { id: "unidades", label: "Equipe" },
   { id: "contato", label: "Contato" },
-  { id: "privacidade", label: "Privacidade" },
 ];
 
 export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
   const [open, setOpen] = useState(false);
   const activeId = currentPage === "perfil-aluno" ? "vitrine" : currentPage;
   const { ready, user, profile, error, signInWithGoogle, logout } = useAuth();
+  const isModerator = profile?.role === "professor" || profile?.role === "admin";
+  const firstName = (profile?.displayName ?? profile?.email ?? "Conectado").split(" ")[0];
 
   const go = (page: string) => {
     setOpen(false);
@@ -85,8 +86,13 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
             {error && <span className="nav__auth-error">{error}</span>}
             {ready && user ? (
               <>
+                {isModerator && (
+                  <button type="button" className="nav__link" onClick={() => go("moderacao")}>
+                    Painel
+                  </button>
+                )}
                 <span className="chip" title={profile?.email ?? undefined}>
-                  {profile?.displayName ?? profile?.email ?? "Conectado"}
+                  {firstName}
                 </span>
                 <button
                   type="button"
@@ -114,6 +120,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
           </div>
 
           <div className="nav__extra">
+            <button type="button" className="nav__link" onClick={() => go("privacidade")}>
+              Privacidade (LGPD)
+            </button>
             <button
               type="button"
               className="nav__link"
