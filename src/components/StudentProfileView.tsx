@@ -1,6 +1,7 @@
 import React from "react";
 import type { StudentProfile, TimelineMilestone } from "../types/aluno";
 import { Avatar } from "./Avatar";
+import { trainingLabel } from "../lib/training";
 
 interface StudentProfileViewProps {
   student: StudentProfile;
@@ -49,7 +50,10 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
           <p className="profile__meta">
             {student.unitName}, turma {student.classGroup}
           </p>
-          <p className="profile__meta">Treina há {student.trainingDuration}</p>
+          <p className="profile__meta">
+            {student.belt ? `Faixa ${student.belt.toLowerCase()}, ` : ""}treina há{" "}
+            {trainingLabel(student)}
+          </p>
         </div>
       </div>
 
@@ -86,7 +90,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
 
         <section aria-label="Linha do tempo e conquistas">
           <h2>Linha do tempo e conquistas</h2>
-          {student.achievementsSummary.length > 0 && (
+          {authorizedMilestones.length === 0 && student.achievementsSummary.length > 0 && (
             <ul className="achievements">
               {student.achievementsSummary.map((item) => (
                 <li key={item}>{item}</li>

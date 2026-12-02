@@ -9,7 +9,6 @@ import {
   serverTimestamp,
   updateDoc,
   where,
-  writeBatch,
 } from "firebase/firestore";
 import { getDb, isFirebaseConfigured } from "./firebase";
 import type { UserProfile } from "./authContext";
@@ -62,15 +61,13 @@ export function useStudents(profile: UserProfile | null) {
     if (!isFirebaseConfigured) return; // sem .env: permanece no modo demonstração
 
     const db = getDb();
-    // Público enxerga apenas perfis aprovados; professores/ADM veem a coleção inteira.
-    const base = collection(db, COLLECTION);
-    const q = moderator
-      ? query(base)
-      : query(
-          base,
-          where("moderationStatus", "==", "aprovado"),
-          where("lgpdConsentAccepted", "==", true)
-        );
+    // A vitrine mostra a todos (inclusive à equipe) só perfis aprovados e com consentimento.
+    // A fila de revisão da equipe é carregada à parte (veja lib/athletes.ts).
+    const q = query(
+      collection(db, COLLECTION),
+      where("moderationStatus", "==", "aprovado"),
+      where("lgpdConsentAccepted", "==", true)
+    );
 
     const unsubscribe = onSnapshot(
       q,
@@ -166,18 +163,6 @@ export function useStudents(profile: UserProfile | null) {
     [uid]
   );
 
-  /** Publica os perfis de demonstração no Firestore (exige perfil professor/ADM). */
-  const publishDemoStudents = useCallback(async (): Promise<void> => {
-    const db = getDb();
-    const batch = writeBatch(db);
-    for (const student of INITIAL_STUDENTS) {
-      const ref = doc(collection(db, COLLECTION));
-      const { id: _id, ...payload } = student;
-      batch.set(ref, payload);
-    }
-    await batch.commit();
-  }, []);
-
   return {
     students,
     source,
@@ -187,6 +172,5 @@ export function useStudents(profile: UserProfile | null) {
     removeStudent,
     createTrialRequest,
     createPrivacyRequest,
-    publishDemoStudents,
   };
 }

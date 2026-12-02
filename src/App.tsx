@@ -3,7 +3,6 @@ import type { FormEvent } from "react";
 import "./styles/theme.css";
 import logoUrl from "./assets/logo.png";
 import { DESTAQUES_EVENTOS } from "./data/eventos";
-import type { UserRole } from "./types/aluno";
 import { useAuth } from "./lib/authContext";
 import { useStudents } from "./lib/students";
 import { isFirebaseConfigured } from "./lib/firebase";
@@ -12,7 +11,8 @@ import { HeroCarousel } from "./components/HeroCarousel";
 import { StudentCard } from "./components/StudentCard";
 import { StudentProfileView } from "./components/StudentProfileView";
 import { ConsentCheckbox } from "./components/ConsentCheckbox";
-import { ModerationQueue } from "./components/ModerationQueue";
+import { MyAthletesPage } from "./components/MyAthletesPage";
+import { ReviewPanel } from "./components/ReviewPanel";
 
 const PAGE_TITLES: Record<string, string> = {
   home: "HAZÁQ C.E/JP - Academia de Jiu-Jitsu",
@@ -25,39 +25,20 @@ const PAGE_TITLES: Record<string, string> = {
   moderacao: "Painel de moderação | HAZÁQ C.E/JP",
 };
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  visitor: "Visitante",
-  student: "Aluno",
-  guardian: "Responsável legal",
-  professor: "Professor da turma",
-  admin: "Administrador (ADM)",
-};
-
 export function App() {
   const [currentPage, setCurrentPage] = useState<string>("home");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
 
-  const { ready: authReady, user, profile, signInWithGoogle } = useAuth();
+  const { profile } = useAuth();
   const {
     students,
-    source,
     loading: studentsLoading,
     notice: studentsNotice,
     patchStudent,
     removeStudent,
     createTrialRequest,
     createPrivacyRequest,
-    publishDemoStudents,
   } = useStudents(profile);
-
-  const activeRole: UserRole = profile?.role ?? "visitor";
-  const isModerator = activeRole === "professor" || activeRole === "admin";
-
-  // Professores podem declarar o próprio código (ex.: "prof-cesar") para a fila.
-  const [professorCodeOverride, setProfessorCodeOverride] = useState<string>("");
-  const currentUserId = professorCodeOverride || profile?.professorCode || profile?.uid || "";
-
-  const [publishState, setPublishState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
   const [unitFilter, setUnitFilter] = useState<string>("todas");
   const [classFilter, setClassFilter] = useState<string>("todas");
@@ -118,17 +99,6 @@ export function App() {
     setSelectedStudentId(id);
     setCurrentPage("perfil-aluno");
     window.scrollTo({ top: 0 });
-  };
-
-  const handleApproveStudent = (studentId: string, approverLabel: string) => {
-    patchStudent(studentId, {
-      moderationStatus: "aprovado",
-      approvedBy: approverLabel,
-    });
-  };
-
-  const handleRequestAdjustment = (studentId: string) => {
-    patchStudent(studentId, { moderationStatus: "ajustar" });
   };
 
   // Perfil escolhido no formulário de privacidade (o id guardado pode não existir mais na lista).
@@ -194,17 +164,6 @@ export function App() {
       }
     }
     setTrialSubmitted(true);
-  };
-
-  const handlePublishDemo = async () => {
-    setPublishState("busy");
-    try {
-      await publishDemoStudents();
-      setPublishState("done");
-    } catch (error) {
-      console.warn("Falha ao publicar dados de exemplo:", error);
-      setPublishState("error");
-    }
   };
 
   return (
@@ -681,125 +640,34 @@ export function App() {
           </section>
         )}
 
-        {currentPage === "aluno-responsavel" && (
-          <section className="container page" aria-label="Área do aluno e responsável legal">
-            <div className="page__head">
-              <h1>Área do aluno e responsável legal</h1>
-              <p className="page__lead">
-                Perfis de menores exigem aprovação do responsável legal antes de entrarem na
-                fila de publicação. O titular ou responsável pode escolher exibir apelido ou
-                avatar em vez de foto e solicitar alteração, ocultação ou exclusão.
-              </p>
-            </div>
-
-            <ul className="status-list">
-              {students.map((student) => (
-                <li key={student.id} className="status-list__item">
-                  <strong>{student.displayNameOrNickname}</strong>
-                  <span className="chip">Status: {student.moderationStatus}</span>
-                  <span className="chip">
-                    Menor de idade: {student.isMinor ? "sim" : "não"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {currentPage === "moderacao" && (
-          <section className="container page" aria-label="Fila de moderação">
-            <div className="page__head">
-              <h1>Painel de moderação, professor e ADM</h1>
-              {!authReady ? (
-                <p className="page__lead">Verificando sessão…</p>
-              ) : user ? (
-                <p className="page__lead">
-                  Conectado como <strong>{profile?.displayName ?? profile?.email}</strong> —
-                  perfil: <span className="chip">{ROLE_LABELS[activeRole]}</span>
-                </p>
-              ) : (
-                <p className="notice">
-                  Acesso restrito: entre com sua conta Google para ver a fila de moderação.
-                </p>
-              )}
-            </div>
-
-            {studentsNotice && <p className="notice">{studentsNotice}</p>}
-
-            {authReady && !user && (
-              <p>
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => void signInWithGoogle()}
-                >
-                  Entrar com Google
-                </button>
-              </p>
-            )}
-
-            {user && !isModerator && (
-              <p className="notice">
-                Seu perfil está como <strong>{ROLE_LABELS[activeRole]}</strong>. Para liberar
-                professor/ADM, um administrador altera o campo <code>role</code> do seu
-                documento em Firestore → coleção <code>users</code>.
-              </p>
-            )}
-
-            {user && isModerator && (
-              <div className="filters">
-                {activeRole === "professor" && (
-                  <label className="field">
-                    Código do professor (para conferir a própria turma)
-                    <select
-                      className="input"
-                      value={professorCodeOverride || profile?.professorCode || ""}
-                      onChange={(e) => setProfessorCodeOverride(e.target.value)}
-                    >
-                      <option value="">(meu uid) {profile?.uid}</option>
-                      <option value="prof-cesar">prof-cesar (Campos Elíseos)</option>
-                      <option value="prof-antonio">prof-antonio (Jardim Primavera)</option>
-                    </select>
-                  </label>
-                )}
-
-                {source === "mock" && import.meta.env.DEV && (
-                  <label className="field">
-                    Base de dados
-                    <span className="input" style={{ display: "block" }}>
-                      Dados locais de demonstração (Firestore vazio ou indisponível)
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      style={{ marginTop: "0.75rem" }}
-                      disabled={publishState === "busy" || !isFirebaseConfigured}
-                      onClick={() => void handlePublishDemo()}
-                    >
-                      {publishState === "busy"
-                        ? "Publicando…"
-                        : "Publicar dados de exemplo no Firestore"}
-                    </button>
-                    {publishState === "done" && (
-                      <small> Publicados. A página passa a ler do Firestore.</small>
-                    )}
-                    {publishState === "error" && (
-                      <small> Falha ao publicar. Verifique as regras do Firestore.</small>
-                    )}
-                  </label>
-                )}
+        {currentPage === "aluno-responsavel" &&
+          (isFirebaseConfigured ? (
+            <MyAthletesPage onOpenProfile={handleSelectStudent} />
+          ) : (
+            <section className="container page" aria-label="Área do aluno e responsável">
+              <div className="page__head">
+                <h1>Área do aluno e responsável</h1>
               </div>
-            )}
+              <p className="notice">
+                Versão de demonstração: o cadastro de atletas só funciona com o Firebase
+                configurado.
+              </p>
+            </section>
+          ))}
 
-            <ModerationQueue
-              role={activeRole}
-              currentUserId={currentUserId}
-              students={students}
-              onApprove={handleApproveStudent}
-              onRequestAdjustment={handleRequestAdjustment}
-            />
-          </section>
-        )}
+        {currentPage === "moderacao" &&
+          (isFirebaseConfigured ? (
+            <ReviewPanel />
+          ) : (
+            <section className="container page" aria-label="Painel de moderação">
+              <div className="page__head">
+                <h1>Painel de professores e ADM</h1>
+              </div>
+              <p className="notice">
+                Versão de demonstração: o painel só funciona com o Firebase configurado.
+              </p>
+            </section>
+          ))}
       </main>
 
       <footer className="site-footer">

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { StudentProfile } from "../types/aluno";
 import type { DestaqueEvento } from "../types/destaque";
 import { Avatar } from "./Avatar";
+import { trainingLabel } from "../lib/training";
 import logoUrl from "../assets/logo.png";
 
 type Slide =
@@ -154,9 +155,15 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                         <dt>Unidade</dt>
                         <dd>{athlete.unitName}</dd>
                       </div>
+                      {athlete.belt && (
+                        <div>
+                          <dt>Faixa</dt>
+                          <dd>{athlete.belt}</dd>
+                        </div>
+                      )}
                       <div>
                         <dt>Tempo de treino</dt>
-                        <dd>{athlete.trainingDuration}</dd>
+                        <dd>{trainingLabel(athlete)}</dd>
                       </div>
                     </dl>
                     <button

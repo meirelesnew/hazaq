@@ -23,6 +23,7 @@ function toProfile(uid: string, data: Record<string, unknown> | undefined): User
     role: ALLOWED_ROLES.includes(role) ? role : "student",
     professorCode:
       typeof data?.professorCode === "string" ? data.professorCode : undefined,
+    unit: typeof data?.unit === "string" ? data.unit : undefined,
   };
 }
 
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!snapshot.exists()) {
           // Primeiro acesso: cria o documento do usuário como "aluno".
           // Papéis professor/ADM são atribuídos depois (Console do Firebase).
-          const base: Omit<UserProfile, "professorCode"> = {
+          const base: Omit<UserProfile, "professorCode" | "unit"> = {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             displayName: firebaseUser.displayName,

@@ -13,6 +13,8 @@ export interface TimelineMilestone {
 
 export interface StudentProfile {
   id: string;
+  /** Uid de quem cadastrou (o próprio atleta adulto ou o responsável legal). */
+  ownerUid?: string;
   displayNameOrNickname: string;
   avatarOrPhotoUrl?: string;
   useAvatarInsteadOfPhoto: boolean;
@@ -22,6 +24,10 @@ export interface StudentProfile {
   classGroup: string;
   assignedProfessorId?: string;
   trainingDuration: string;
+  /** Início dos treinos no formato AAAA-MM; o tempo de treino é calculado a partir dele. */
+  trainingStartDate?: string;
+  /** Faixa informada pelo atleta e confirmada pelo professor na aprovação. */
+  belt?: string;
   initialGoal: string;
   storyBeforeAcademy?: string;
   motivationToStart: string;
@@ -36,4 +42,8 @@ export interface StudentProfile {
   lgpdConsentAccepted: boolean;
   moderationStatus: "rascunho" | "aguardando_aprovacao" | "aprovado" | "ajustar" | "oculto";
   approvedBy?: string;
+  /** Motivo do pedido de ajuste feito pelo professor (aparece para quem cadastrou). */
+  reviewNote?: string;
+  /** Professor conferiu o Termo de Autorização assinado (obrigatório para menores). */
+  termVerified?: boolean;
 }

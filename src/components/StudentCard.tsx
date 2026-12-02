@@ -1,6 +1,7 @@
 import React from "react";
 import type { StudentProfile } from "../types/aluno";
 import { Avatar } from "./Avatar";
+import { trainingLabel } from "../lib/training";
 
 interface StudentCardProps {
   student: StudentProfile;
@@ -18,7 +19,9 @@ export const StudentCard: React.FC<StudentCardProps> = ({
         <h3 className="athlete__name">{student.displayNameOrNickname}</h3>
         <p className="athlete__meta">{student.unitName}</p>
         <p className="athlete__meta">
-          {student.classGroup}, treina há {student.trainingDuration}
+          {student.classGroup}
+          {student.belt ? `, faixa ${student.belt.toLowerCase()}` : ""}, treina há{" "}
+          {trainingLabel(student)}
         </p>
         {student.achievementsSummary.length > 0 && (
           <p className="athlete__highlight">{student.achievementsSummary[0]}</p>

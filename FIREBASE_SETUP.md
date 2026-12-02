@@ -43,8 +43,9 @@ Resumo das regras:
 
 | Coleção | Leitura | Escrita |
 |---|---|---|
-| `students` | público vê só `aprovado` **com consentimento LGPD**; professor/ADM vê tudo | criar/apagar: ADM; professor só altera a moderação da própria turma |
-| `users` | dono ou ADM | criação só do próprio doc (role `student`); dono só troca nome/foto; `role` e `professorCode` só ADM |
+| `students` | público vê só `aprovado` **com consentimento LGPD**; o dono vê os seus; professor vê a sua unidade; ADM vê tudo | dono cria/edita (e o perfil sai do ar até nova aprovação); professor/ADM só mudam a moderação |
+| `athletePrivate` | dono, professor da unidade e ADM | só o dono (contato, responsável e prova do consentimento) |
+| `users` | dono ou ADM | criação só do próprio doc (role `student`); dono só troca nome/foto; `role` e `unit` só ADM |
 | `trialRequests` | professor/ADM | qualquer pessoa, **com validação dos campos** |
 | `privacyRequests` | professor/ADM | qualquer pessoa registra o pedido (com contato); a equipe aplica |
 
@@ -117,3 +118,29 @@ npm run build       # gera dist/
 - [ ] Primeiro usuário promovido a `admin` no Console
 - [ ] Dados de exemplo publicados pela fila de moderação
 - [ ] Teste: aprovar `aluno-3` na fila → aparece na vitrine para visitantes
+
+## 6. Papéis, unidades e o caminho de um atleta
+
+**Contas.** Todo mundo que entra com Google nasce como `student` (conta comum). Só o administrador
+muda o papel, direto no Console do Firebase (Firestore > coleção `users` > documento da pessoa):
+
+| Quem | Campo `role` | Campo `unit` |
+|---|---|---|
+| Administrador (todas as unidades) | `admin` | não precisa |
+| Professor de uma unidade | `professor` | `Campos Elíseos` **ou** `Jardim Primavera` (exatamente assim) |
+| Aluno ou responsável | `student` (padrão) | não precisa |
+
+Para um professor que atende as duas unidades, use `admin`. A pessoa precisa ter entrado no site
+pelo menos uma vez para o documento dela existir.
+
+**Caminho de um atleta.**
+1. O próprio atleta (adulto) ou o responsável (menor) entra com Google, abre **Minha área** e clica
+   em **Cadastrar atleta**.
+2. Preenche a história e marca o consentimento. O contato fica em uma coleção **privada**
+   (`athletePrivate`), que o público nunca lê.
+3. O professor da unidade (ou o ADM) abre **Painel**, revisa, confere o Termo assinado (menores) e
+   aprova. Só então o perfil aparece no site.
+4. Se o dono editar um perfil publicado, ele sai do ar até ser aprovado de novo.
+
+**Teste sem dados reais** (use uma segunda conta Google): cadastre um atleta fictício, aprove com a
+conta de administrador, confira na página **Atletas** (janela anônima) e depois exclua o fictício.

@@ -19,7 +19,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
   const activeId = currentPage === "perfil-aluno" ? "vitrine" : currentPage;
   const { ready, user, profile, error, signInWithGoogle, logout } = useAuth();
   const isModerator = profile?.role === "professor" || profile?.role === "admin";
-  const firstName = (profile?.displayName ?? profile?.email ?? "Conectado").split(" ")[0];
 
   const go = (page: string) => {
     setOpen(false);
@@ -86,14 +85,24 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
             {error && <span className="nav__auth-error">{error}</span>}
             {ready && user ? (
               <>
+                <button
+                  type="button"
+                  className="nav__link"
+                  aria-current={currentPage === "aluno-responsavel" ? "page" : undefined}
+                  onClick={() => go("aluno-responsavel")}
+                >
+                  Minha área
+                </button>
                 {isModerator && (
-                  <button type="button" className="nav__link" onClick={() => go("moderacao")}>
+                  <button
+                    type="button"
+                    className="nav__link"
+                    aria-current={currentPage === "moderacao" ? "page" : undefined}
+                    onClick={() => go("moderacao")}
+                  >
                     Painel
                   </button>
                 )}
-                <span className="chip" title={profile?.email ?? undefined}>
-                  {firstName}
-                </span>
                 <button
                   type="button"
                   className="nav__link"
@@ -122,16 +131,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
           <div className="nav__extra">
             <button type="button" className="nav__link" onClick={() => go("privacidade")}>
               Privacidade (LGPD)
-            </button>
-            <button
-              type="button"
-              className="nav__link"
-              onClick={() => go("aluno-responsavel")}
-            >
-              Área do aluno e responsável
-            </button>
-            <button type="button" className="nav__link" onClick={() => go("moderacao")}>
-              Painel de professores e ADM
             </button>
           </div>
         </nav>

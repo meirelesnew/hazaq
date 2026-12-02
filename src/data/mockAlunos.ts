@@ -11,10 +11,10 @@ export const INITIAL_STUDENTS: StudentProfile[] = [
     classGroup: "Infantojuvenil",
     assignedProfessorId: "prof-cesar",
     trainingDuration: "1 ano e 4 meses",
-    initialGoal: "Desenvolver disciplina, foco na escola e autoconfiança",
-    storyBeforeAcademy: "Tinha dificuldade de concentração e pouca rotina de atividade física.",
+    initialGoal: "Desenvolver disciplina, foco e autoconfiança",
+    storyBeforeAcademy: "Praticava pouca atividade física e buscava uma rotina de esporte.",
     motivationToStart: "Acompanhar o ritmo das aulas e aprender defesa pessoal com respeito.",
-    mainChallenges: "Manter constância nos treinos e lidar com a ansiedade em competições.",
+    mainChallenges: "Manter constância nos treinos e ganhar confiança em competições.",
     nextGoals: "Conquistar a próxima faixa na graduação e participar do Hazaq Open.",
     milestones: [
       {
@@ -36,7 +36,7 @@ export const INITIAL_STUDENTS: StudentProfile[] = [
     ],
     achievementsSummary: ["Evolução de faixa na turma", "Destaque em disciplina no tatame"],
     beforeAfterAuthorized: true,
-    beforeAfterNotes: "Maior foco escolar, postura firme e mais confiança no dia a dia, autorizado pelo responsável legal.",
+    beforeAfterNotes: "Mais foco, postura firme e mais confiança no dia a dia, autorizado pelo responsável legal.",
     studentTestimonial: "No tatame eu aprendi que disciplina muda tudo fora dele também.",
     professorTestimonial: "Aluno dedicado, respeitoso e com evolução constante.",
     lgpdConsentAccepted: true,

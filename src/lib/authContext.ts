@@ -12,6 +12,8 @@ export interface UserProfile {
   role: AppRole;
   /** Código usado em StudentProfile.assignedProfessorId (ex.: "prof-cesar"). */
   professorCode?: string;
+  /** Unidade do professor (ex.: "Campos Elíseos"); definida só pelo ADM no Firestore. */
+  unit?: string;
 }
 
 export interface AuthContextValue {
