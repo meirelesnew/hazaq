@@ -110,7 +110,11 @@ export const ReviewPanel: React.FC = () => {
       reload();
     } catch (err) {
       console.warn("Falha ao registrar a decisão:", err);
-      setFeedback("Não foi possível registrar agora. Verifique sua conexão e tente de novo.");
+      const code =
+        typeof err === "object" && err !== null && "code" in err ? String(err.code) : "";
+      setFeedback(
+        `Não foi possível registrar agora${code ? ` (erro: ${code})` : ""}. Verifique sua conexão e tente de novo.`
+      );
     } finally {
       setBusy(false);
     }
@@ -217,12 +221,18 @@ export const ReviewPanel: React.FC = () => {
                   className="btn btn--ghost btn--sm"
                   onClick={() => (selectedId === student.id ? close() : open(student))}
                 >
-                  {selectedId === student.id ? "Fechar" : "Revisar"}
+                  {selectedId === student.id ? "Fechar" : "Revisar e aprovar"}
                 </button>
               </div>
 
               {selected && selected.id === student.id && (
                 <div className="review">
+                  {student.isMinor && student.classGroup === "Adulto" && (
+                    <p className="notice">
+                      Atenção: este perfil está marcado como menor de idade, mas a turma é Adulto.
+                      Confira com quem cadastrou antes de aprovar.
+                    </p>
+                  )}
                   <dl className="story">
                     <div>
                       <dt>Faixa informada e tempo de treino</dt>
@@ -356,6 +366,16 @@ export const ReviewPanel: React.FC = () => {
                             ))}
                           </select>
                         </label>
+                        {!canApprove && (
+                          <p className="athlete__meta">
+                            Para liberar o botão, marque{" "}
+                            {student.isMinor ? "as três conferências" : "as duas conferências"}{" "}
+                            acima.
+                            {student.isMinor
+                              ? " Em perfil de menor, só marque a do Termo se o Termo assinado estiver mesmo em mãos."
+                              : ""}
+                          </p>
+                        )}
                         <div className="form__actions">
                           <button
                             type="button"
