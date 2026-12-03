@@ -54,11 +54,18 @@ service cloud.firestore {
     // ---------------------------------------------------------------
     function ownerEditableKeys() {
       return ['displayNameOrNickname', 'useAvatarInsteadOfPhoto', 'unitName', 'classGroup',
-              'belt', 'trainingStartDate', 'trainingDuration', 'initialGoal',
+              'belt', 'stripes', 'playStyle', 'competitions', 'courses',
+              'trainingStartDate', 'trainingDuration', 'initialGoal',
               'motivationToStart', 'storyBeforeAcademy', 'mainChallenges', 'nextGoals',
               'studentTestimonial', 'milestones', 'achievementsSummary',
               'beforeAfterAuthorized', 'guardianApprovalStatus', 'lgpdConsentAccepted',
               'moderationStatus'];
+    }
+
+    // Graus da faixa: 0 a 4 (até 6 na faixa preta). Campo opcional.
+    function validStripes(d) {
+      return !d.keys().hasAny(['stripes'])
+        || (d.stripes is int && d.stripes >= 0 && d.stripes <= (d.belt == 'Preta' ? 6 : 4));
     }
 
     function validAthleteContent(d) {
@@ -70,6 +77,11 @@ service cloud.firestore {
         && validUnit(d.unitName)
         && d.classGroup in ['Infantojuvenil', 'Adulto']
         && validBelt(d.belt)
+        && validStripes(d)
+        && (!d.keys().hasAny(['playStyle']) || (d.playStyle is string && d.playStyle.size() <= 300))
+        && (!d.keys().hasAny(['competitions'])
+            || (d.competitions is list && d.competitions.size() <= 12))
+        && (!d.keys().hasAny(['courses']) || (d.courses is list && d.courses.size() <= 8))
         && d.trainingStartDate is string
         && (d.trainingStartDate == '' || d.trainingStartDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'))
         && d.trainingDuration is string
@@ -128,9 +140,10 @@ service cloud.firestore {
       return (isAdmin() || isUnitProfessor(resource.data.unitName))
         && resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar', 'aprovado', 'oculto']
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt'])
+             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt', 'stripes'])
         && request.resource.data.moderationStatus in ['aprovado', 'ajustar', 'aguardando_aprovacao', 'oculto']
         && validBelt(request.resource.data.belt)
+        && validStripes(request.resource.data)
         && (request.resource.data.moderationStatus != 'aprovado'
             || (resource.data.lgpdConsentAccepted == true
                 && (resource.data.isMinor == false
