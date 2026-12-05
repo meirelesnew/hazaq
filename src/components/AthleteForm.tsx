@@ -1,9 +1,16 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
-import type { AchievementType } from "../types/aluno";
+import type { AchievementType, Placement } from "../types/aluno";
 import { CLASS_GROUPS, UNITS } from "../lib/athletes";
-import type { AthleteFormValues, MilestoneInput } from "../lib/athletes";
-import { BELTS, currentMonth } from "../lib/training";
+import type {
+  AthleteFormValues,
+  CompetitionInput,
+  CourseInput,
+  MilestoneInput,
+} from "../lib/athletes";
+import { currentMonth } from "../lib/training";
+import { BELTS, beltOptionLabel, clampStripes, maxStripes, stripesText } from "../lib/belts";
+import { BeltBadge } from "./BeltBadge";
 import { CONSENT_TEXT_ADULT, CONSENT_TEXT_GUARDIAN } from "../lib/consent";
 
 interface AthleteFormProps {
@@ -19,12 +26,20 @@ interface AthleteFormProps {
 }
 
 const MILESTONE_TYPES: { value: AchievementType; label: string }[] = [
-  { value: "graduacao", label: "Graduação" },
-  { value: "campeonato", label: "Campeonato" },
+  { value: "graduacao", label: "Graduação (troca de faixa ou grau)" },
   { value: "marco", label: "Marco de evolução" },
 ];
 
+const PLACEMENTS: { value: Placement; label: string }[] = [
+  { value: "ouro", label: "🥇 1º lugar (ouro)" },
+  { value: "prata", label: "🥈 2º lugar (prata)" },
+  { value: "bronze", label: "🥉 3º lugar (bronze)" },
+  { value: "participacao", label: "Participação" },
+];
+
 const MAX_MILESTONES = 8;
+const MAX_COMPETITIONS = 12;
+const MAX_COURSES = 8;
 
 function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -68,10 +83,64 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
             ...previous,
             milestones: [
               ...previous.milestones,
-              { id: newId(), period: "", type: "campeonato", title: "", description: "" },
+              { id: newId(), period: "", type: "graduacao", title: "", description: "" },
             ],
           }
     );
+
+  const setBelt = (belt: string) =>
+    setValues((previous) => ({
+      ...previous,
+      belt,
+      stripes: clampStripes(belt, previous.stripes),
+    }));
+
+  const updateCompetition = (id: string, patch: Partial<CompetitionInput>) =>
+    setValues((previous) => ({
+      ...previous,
+      competitions: previous.competitions.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    }));
+
+  const addCompetition = () =>
+    setValues((previous) =>
+      previous.competitions.length >= MAX_COMPETITIONS
+        ? previous
+        : {
+            ...previous,
+            competitions: [
+              ...previous.competitions,
+              { id: newId(), year: "", name: "", category: "", placement: "participacao" },
+            ],
+          }
+    );
+
+  const removeCompetition = (id: string) =>
+    setValues((previous) => ({
+      ...previous,
+      competitions: previous.competitions.filter((c) => c.id !== id),
+    }));
+
+  const updateCourse = (id: string, patch: Partial<CourseInput>) =>
+    setValues((previous) => ({
+      ...previous,
+      courses: previous.courses.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    }));
+
+  const addCourse = () =>
+    setValues((previous) =>
+      previous.courses.length >= MAX_COURSES
+        ? previous
+        : {
+            ...previous,
+            courses: [...previous.courses, { id: newId(), year: "", title: "" }],
+          }
+    );
+
+  const removeCourse = (id: string) =>
+    setValues((previous) => ({
+      ...previous,
+      courses: previous.courses.filter((c) => c.id !== id),
+    }));
 
   const removeMilestone = (id: string) =>
     setValues((previous) => ({
@@ -194,11 +263,26 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
             <select
               className="input"
               value={values.belt}
-              onChange={(e) => set("belt", e.target.value)}
+              onChange={(e) => setBelt(e.target.value)}
             >
               {BELTS.map((belt) => (
                 <option key={belt} value={belt}>
-                  {belt}
+                  {beltOptionLabel(belt)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field">
+            Graus (listras) na faixa
+            <select
+              className="input"
+              value={values.stripes}
+              onChange={(e) => set("stripes", Number(e.target.value))}
+            >
+              {Array.from({ length: maxStripes(values.belt) + 1 }, (_, count) => (
+                <option key={count} value={count}>
+                  {count === 0 ? "Sem graus" : stripesText(count)}
                 </option>
               ))}
             </select>
@@ -280,16 +364,30 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
             maxLength={500}
           />
         </label>
+
+        <label className="field">
+          Estilo de jogo e pontos fortes, ex.: guarda preferida (opcional)
+          <textarea
+            className="input textarea"
+            value={values.playStyle}
+            onChange={(e) => set("playStyle", e.target.value)}
+            maxLength={300}
+          />
+        </label>
       </fieldset>
 
+      <div className="belt-preview">
+        <BeltBadge belt={values.belt} stripes={values.stripes} size="lg" />
+      </div>
+
       <fieldset className="fieldset">
-        <legend>Conquistas e graduações (opcional)</legend>
+        <legend>Graduações e marcos (opcional)</legend>
         {values.milestones.length === 0 && (
-          <p className="page__lead">Nenhuma conquista adicionada ainda.</p>
+          <p className="page__lead">Nenhuma graduação ou marco adicionado ainda.</p>
         )}
         {values.milestones.map((milestone, index) => (
           <div key={milestone.id} className="milestone-row">
-            <p className="milestone-row__title">Conquista {index + 1}</p>
+            <p className="milestone-row__title">Item {index + 1}</p>
             <div className="form__row">
               <label className="field">
                 Tipo
@@ -300,7 +398,12 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
                     updateMilestone(milestone.id, { type: e.target.value as AchievementType })
                   }
                 >
-                  {MILESTONE_TYPES.map((item) => (
+                  {[
+                    ...MILESTONE_TYPES,
+                    ...(milestone.type === "campeonato"
+                      ? [{ value: "campeonato" as AchievementType, label: "Campeonato (formato antigo)" }]
+                      : []),
+                  ].map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
                     </option>
@@ -343,14 +446,134 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
               className="link-btn"
               onClick={() => removeMilestone(milestone.id)}
             >
-              Remover esta conquista
+              Remover este item
             </button>
           </div>
         ))}
         {values.milestones.length < MAX_MILESTONES && (
           <div>
             <button type="button" className="btn btn--ghost btn--sm" onClick={addMilestone}>
-              Adicionar conquista
+              Adicionar graduação ou marco
+            </button>
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="fieldset">
+        <legend>Competições (opcional)</legend>
+        {values.competitions.length === 0 && (
+          <p className="page__lead">Nenhuma competição adicionada ainda.</p>
+        )}
+        {values.competitions.map((competition, index) => (
+          <div key={competition.id} className="milestone-row">
+            <p className="milestone-row__title">Competição {index + 1}</p>
+            <div className="form__row">
+              <label className="field">
+                Ano
+                <input
+                  className="input"
+                  type="text"
+                  inputMode="numeric"
+                  value={competition.year}
+                  maxLength={10}
+                  onChange={(e) => updateCompetition(competition.id, { year: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                Resultado
+                <select
+                  className="input"
+                  value={competition.placement}
+                  onChange={(e) =>
+                    updateCompetition(competition.id, { placement: e.target.value as Placement })
+                  }
+                >
+                  {PLACEMENTS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              Nome do campeonato
+              <input
+                className="input"
+                type="text"
+                value={competition.name}
+                maxLength={100}
+                onChange={(e) => updateCompetition(competition.id, { name: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              Categoria (opcional)
+              <input
+                className="input"
+                type="text"
+                value={competition.category}
+                maxLength={60}
+                onChange={(e) => updateCompetition(competition.id, { category: e.target.value })}
+              />
+            </label>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => removeCompetition(competition.id)}
+            >
+              Remover esta competição
+            </button>
+          </div>
+        ))}
+        {values.competitions.length < MAX_COMPETITIONS && (
+          <div>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={addCompetition}>
+              Adicionar competição
+            </button>
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="fieldset">
+        <legend>Cursos e seminários (opcional)</legend>
+        {values.courses.length === 0 && (
+          <p className="page__lead">Nenhum curso ou seminário adicionado ainda.</p>
+        )}
+        {values.courses.map((course, index) => (
+          <div key={course.id} className="milestone-row">
+            <p className="milestone-row__title">Curso {index + 1}</p>
+            <div className="form__row">
+              <label className="field">
+                Ano
+                <input
+                  className="input"
+                  type="text"
+                  inputMode="numeric"
+                  value={course.year}
+                  maxLength={10}
+                  onChange={(e) => updateCourse(course.id, { year: e.target.value })}
+                />
+              </label>
+            </div>
+            <label className="field">
+              Nome do curso ou seminário
+              <input
+                className="input"
+                type="text"
+                value={course.title}
+                maxLength={100}
+                onChange={(e) => updateCourse(course.id, { title: e.target.value })}
+              />
+            </label>
+            <button type="button" className="link-btn" onClick={() => removeCourse(course.id)}>
+              Remover este curso
+            </button>
+          </div>
+        ))}
+        {values.courses.length < MAX_COURSES && (
+          <div>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={addCourse}>
+              Adicionar curso ou seminário
             </button>
           </div>
         )}

@@ -3,6 +3,7 @@ import type { StudentProfile } from "../types/aluno";
 import type { DestaqueEvento } from "../types/destaque";
 import { Avatar } from "./Avatar";
 import { trainingLabel } from "../lib/training";
+import { beltShort } from "../lib/belts";
 import logoUrl from "../assets/logo.png";
 
 type Slide =
@@ -158,7 +159,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                       {athlete.belt && (
                         <div>
                           <dt>Faixa</dt>
-                          <dd>{athlete.belt}</dd>
+                          <dd>{beltShort(athlete.belt, athlete.stripes)}</dd>
                         </div>
                       )}
                       <div>

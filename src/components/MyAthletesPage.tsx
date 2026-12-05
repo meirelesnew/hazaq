@@ -12,6 +12,7 @@ import {
 import type { AthleteFormValues } from "../lib/athletes";
 import type { StudentProfile } from "../types/aluno";
 import { trainingLabel } from "../lib/training";
+import { beltShort } from "../lib/belts";
 import { AthleteForm } from "./AthleteForm";
 
 interface MyAthletesPageProps {
@@ -25,6 +26,7 @@ function emptyValues(contact: string): AthleteFormValues {
     unitName: "Campos Elíseos",
     classGroup: "Adulto",
     belt: "Branca",
+    stripes: 0,
     trainingStartDate: "",
     initialGoal: "",
     motivationToStart: "",
@@ -32,7 +34,10 @@ function emptyValues(contact: string): AthleteFormValues {
     mainChallenges: "",
     nextGoals: "",
     studentTestimonial: "",
+    playStyle: "",
     milestones: [],
+    competitions: [],
+    courses: [],
     contact,
     guardianName: "",
     consentAccepted: false,
@@ -226,7 +231,7 @@ export const MyAthletesPage: React.FC<MyAthletesPageProps> = ({ onOpenProfile })
               </div>
               <p className="athlete__meta">
                 {student.unitName}, {student.classGroup}
-                {student.belt ? `, faixa ${student.belt.toLowerCase()}` : ""}, treina há{" "}
+                {student.belt ? `, ${beltShort(student.belt, student.stripes)}` : ""}, treina há{" "}
                 {trainingLabel(student)}
               </p>
               {student.moderationStatus === "ajustar" && student.reviewNote && (

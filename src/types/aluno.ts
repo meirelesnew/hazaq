@@ -11,6 +11,23 @@ export interface TimelineMilestone {
   authorized: boolean;
 }
 
+export type Placement = "ouro" | "prata" | "bronze" | "participacao";
+
+export interface CompetitionEntry {
+  id: string;
+  /** Ano (texto livre curto, ex.: "2026"). */
+  year: string;
+  name: string;
+  category: string;
+  placement: Placement;
+}
+
+export interface CourseEntry {
+  id: string;
+  year: string;
+  title: string;
+}
+
 export interface StudentProfile {
   id: string;
   /** Uid de quem cadastrou (o próprio atleta adulto ou o responsável legal). */
@@ -28,6 +45,12 @@ export interface StudentProfile {
   trainingStartDate?: string;
   /** Faixa informada pelo atleta e confirmada pelo professor na aprovação. */
   belt?: string;
+  /** Graus (listras) da faixa: 0 a 4, ou até 6 na faixa preta. */
+  stripes?: number;
+  /** Guarda preferida, pontos fortes e estilo de jogo. */
+  playStyle?: string;
+  competitions?: CompetitionEntry[];
+  courses?: CourseEntry[];
   initialGoal: string;
   storyBeforeAcademy?: string;
   motivationToStart: string;

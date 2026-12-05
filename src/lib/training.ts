@@ -1,17 +1,5 @@
 import type { StudentProfile } from "../types/aluno";
 
-export const BELTS = [
-  "Branca",
-  "Cinza",
-  "Amarela",
-  "Laranja",
-  "Verde",
-  "Azul",
-  "Roxa",
-  "Marrom",
-  "Preta",
-] as const;
-
 /** Meses completos entre "AAAA-MM" e hoje (ou null se a data for inválida ou futura). */
 export function monthsSince(startMonth: string, now: Date = new Date()): number | null {
   const match = /^(\d{4})-(\d{2})$/.exec(startMonth);

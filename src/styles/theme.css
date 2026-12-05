@@ -1343,6 +1343,193 @@ input[type="checkbox"] {
   background: var(--white);
 }
 
+/* ---------- Faixa, currículo e impressão ---------- */
+
+.belt-badge {
+  display: block;
+  height: auto;
+}
+
+.belt-badge--sm {
+  width: 96px;
+}
+
+.belt-badge--lg {
+  width: min(240px, 100%);
+}
+
+.belt-preview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.athlete__belt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.15rem;
+}
+
+.cv__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cv__id {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.cv__kicker {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cv__belt {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.cv__belt-text {
+  font-weight: 600;
+}
+
+.cv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.cv__share-message {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.cv__body {
+  display: grid;
+  gap: 3rem;
+  max-width: 760px;
+  padding-top: 2.5rem;
+}
+
+.cv__section h2 {
+  margin-bottom: 1.1rem;
+}
+
+.cv__current {
+  margin-bottom: 1.25rem;
+}
+
+.cv__medals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.cv__medals-total {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.table th,
+.table td {
+  padding: 0.65rem 0.75rem 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-size: 11pt;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .cv__print-url {
+    margin-top: 0.75rem;
+    color: #444444;
+    font-size: 9pt;
+  }
+
+  .container {
+    width: 100%;
+  }
+
+  .page {
+    padding: 0;
+  }
+
+  .cv__header {
+    margin-top: 0;
+    padding: 0 0 1rem;
+  }
+
+  .cv__body {
+    max-width: none;
+    gap: 1.5rem;
+    padding-top: 1.25rem;
+  }
+
+  .cv__section {
+    break-inside: avoid;
+  }
+
+  .timeline__item,
+  .table tr {
+    break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

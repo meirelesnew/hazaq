@@ -13,6 +13,7 @@ import { StudentProfileView } from "./components/StudentProfileView";
 import { ConsentCheckbox } from "./components/ConsentCheckbox";
 import { MyAthletesPage } from "./components/MyAthletesPage";
 import { ReviewPanel } from "./components/ReviewPanel";
+import { athleteHash, parseAthleteHash } from "./lib/route";
 
 const PAGE_TITLES: Record<string, string> = {
   home: "HAZÁQ C.E/JP - Academia de Jiu-Jitsu",
@@ -26,8 +27,13 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 export function App() {
-  const [currentPage, setCurrentPage] = useState<string>("home");
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  // Link de currículo (#/atleta/ID) abre direto o perfil.
+  const [currentPage, setCurrentPage] = useState<string>(() =>
+    parseAthleteHash(window.location.hash) ? "perfil-aluno" : "home"
+  );
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(() =>
+    parseAthleteHash(window.location.hash)
+  );
 
   const { profile } = useAuth();
   const {
@@ -59,9 +65,20 @@ export function App() {
   const [privacyFeedback, setPrivacyFeedback] = useState<string>("");
   const [privacyContact, setPrivacyContact] = useState<string>("");
 
+  // Botão voltar/avançar do navegador e links colados com #/atleta/ID.
   useEffect(() => {
-    document.title = PAGE_TITLES[currentPage] ?? PAGE_TITLES.home;
-  }, [currentPage]);
+    const syncWithAddress = () => {
+      const id = parseAthleteHash(window.location.hash);
+      if (id) {
+        setSelectedStudentId(id);
+        setCurrentPage("perfil-aluno");
+      } else {
+        setCurrentPage((previous) => (previous === "perfil-aluno" ? "vitrine" : previous));
+      }
+    };
+    window.addEventListener("popstate", syncWithAddress);
+    return () => window.removeEventListener("popstate", syncWithAddress);
+  }, []);
 
   const approvedStudents = useMemo(
     () =>
@@ -88,7 +105,17 @@ export function App() {
     [students, selectedStudentId]
   );
 
+  useEffect(() => {
+    document.title =
+      currentPage === "perfil-aluno" && selectedStudent
+        ? `Currículo de ${selectedStudent.displayNameOrNickname} | HAZÁQ C.E/JP`
+        : (PAGE_TITLES[currentPage] ?? PAGE_TITLES.home);
+  }, [currentPage, selectedStudent]);
+
   const navigate = (page: string) => {
+    if (parseAthleteHash(window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
     setCurrentPage(page);
     setTrialSubmitted(false);
     setPrivacyFeedback("");
@@ -98,6 +125,7 @@ export function App() {
   const handleSelectStudent = (id: string) => {
     setSelectedStudentId(id);
     setCurrentPage("perfil-aluno");
+    window.history.pushState(null, "", athleteHash(id));
     window.scrollTo({ top: 0 });
   };
 
@@ -369,13 +397,27 @@ export function App() {
           </section>
         )}
 
-        {currentPage === "perfil-aluno" && selectedStudent && (
-          <StudentProfileView
-            student={selectedStudent}
-            onBackToShowcase={() => navigate("vitrine")}
-            onGoToTrial={() => navigate("contato")}
-          />
-        )}
+        {currentPage === "perfil-aluno" &&
+          (selectedStudent ? (
+            <StudentProfileView
+              student={selectedStudent}
+              onBackToShowcase={() => navigate("vitrine")}
+              onGoToTrial={() => navigate("contato")}
+            />
+          ) : (
+            <section className="container page" aria-label="Currículo do atleta">
+              <p className="page__lead">
+                {studentsLoading
+                  ? "Carregando o currículo…"
+                  : "Não encontramos este currículo. O perfil pode ter sido ocultado ou o link está incorreto."}
+              </p>
+              <p style={{ marginTop: "1.5rem" }}>
+                <button type="button" className="btn btn--ghost" onClick={() => navigate("vitrine")}>
+                  Ver todos os atletas
+                </button>
+              </p>
+            </section>
+          ))}
 
         {currentPage === "unidades" && (
           <section className="container page" aria-label="Unidades e equipe">

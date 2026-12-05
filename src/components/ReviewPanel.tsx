@@ -9,7 +9,16 @@ import {
 } from "../lib/athletes";
 import type { AthletePrivate } from "../lib/athletes";
 import type { StudentProfile } from "../types/aluno";
-import { BELTS, trainingLabel } from "../lib/training";
+import { trainingLabel } from "../lib/training";
+import {
+  BELTS,
+  beltOptionLabel,
+  beltShort,
+  clampStripes,
+  maxStripes,
+  stripesText,
+} from "../lib/belts";
+import { BeltBadge } from "./BeltBadge";
 
 type StatusFilter = StudentProfile["moderationStatus"];
 
@@ -39,6 +48,7 @@ export const ReviewPanel: React.FC = () => {
   const [checkContent, setCheckContent] = useState(false);
   const [checkTerm, setCheckTerm] = useState(false);
   const [belt, setBelt] = useState("Branca");
+  const [stripes, setStripes] = useState(0);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -85,6 +95,7 @@ export const ReviewPanel: React.FC = () => {
     setCheckContent(false);
     setCheckTerm(false);
     setBelt(student.belt ?? "Branca");
+    setStripes(clampStripes(student.belt, student.stripes));
     setNote("");
     setFeedback("");
   };
@@ -237,7 +248,8 @@ export const ReviewPanel: React.FC = () => {
                     <div>
                       <dt>Faixa informada e tempo de treino</dt>
                       <dd>
-                        {student.belt ?? "Não informada"}, treina há {trainingLabel(student)}
+                        {student.belt ? beltShort(student.belt, student.stripes) : "Faixa não informada"},
+                        treina há {trainingLabel(student)}
                       </dd>
                     </div>
                     <div>
@@ -278,6 +290,44 @@ export const ReviewPanel: React.FC = () => {
                             ))}
                           </ul>
                         </dd>
+                      </div>
+                    )}
+                    {(student.competitions?.length ?? 0) > 0 && (
+                      <div>
+                        <dt>Competições</dt>
+                        <dd>
+                          <ul className="achievements">
+                            {(student.competitions ?? []).map((competition) => (
+                              <li key={competition.id}>
+                                {competition.year ? `${competition.year}: ` : ""}
+                                {competition.name}
+                                {competition.category ? ` (${competition.category})` : ""}, resultado:{" "}
+                                {competition.placement}
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </div>
+                    )}
+                    {(student.courses?.length ?? 0) > 0 && (
+                      <div>
+                        <dt>Cursos e seminários</dt>
+                        <dd>
+                          <ul className="achievements">
+                            {(student.courses ?? []).map((course) => (
+                              <li key={course.id}>
+                                {course.year ? `${course.year}: ` : ""}
+                                {course.title}
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </div>
+                    )}
+                    {student.playStyle && (
+                      <div>
+                        <dt>Estilo de jogo</dt>
+                        <dd>{student.playStyle}</dd>
                       </div>
                     )}
                     {student.studentTestimonial && (
@@ -352,20 +402,42 @@ export const ReviewPanel: React.FC = () => {
                             <span>Conferi o Termo de Autorização assinado pelo responsável</span>
                           </label>
                         )}
-                        <label className="field">
-                          Faixa confirmada
-                          <select
-                            className="input"
-                            value={belt}
-                            onChange={(e) => setBelt(e.target.value)}
-                          >
-                            {BELTS.map((item) => (
-                              <option key={item} value={item}>
-                                {item}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <div className="form__row">
+                          <label className="field">
+                            Faixa confirmada
+                            <select
+                              className="input"
+                              value={belt}
+                              onChange={(e) => {
+                                setBelt(e.target.value);
+                                setStripes((previous) => clampStripes(e.target.value, previous));
+                              }}
+                            >
+                              {BELTS.map((item) => (
+                                <option key={item} value={item}>
+                                  {beltOptionLabel(item)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
+                            Graus confirmados
+                            <select
+                              className="input"
+                              value={stripes}
+                              onChange={(e) => setStripes(Number(e.target.value))}
+                            >
+                              {Array.from({ length: maxStripes(belt) + 1 }, (_, count) => (
+                                <option key={count} value={count}>
+                                  {count === 0 ? "Sem graus" : stripesText(count)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                        <div className="belt-preview">
+                          <BeltBadge belt={belt} stripes={stripes} size="lg" />
+                        </div>
                         {!canApprove && (
                           <p className="athlete__meta">
                             Para liberar o botão, marque{" "}
@@ -387,6 +459,7 @@ export const ReviewPanel: React.FC = () => {
                                   kind: "aprovar",
                                   approverName,
                                   belt,
+                                  stripes,
                                   termVerified: student.isMinor ? checkTerm : false,
                                 },
                                 "Perfil aprovado e publicado no site."

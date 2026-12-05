@@ -13,7 +13,8 @@ import {
 import type { Timestamp } from "firebase/firestore";
 import { getDb, isFirebaseConfigured } from "./firebase";
 import type { UserProfile } from "./authContext";
-import type { AchievementType, StudentProfile } from "../types/aluno";
+import type { AchievementType, Placement, StudentProfile } from "../types/aluno";
+import { clampStripes } from "./belts";
 import { CONSENT_VERSION } from "./consent";
 import { formatTrainingTime, monthsSince } from "./training";
 
@@ -36,6 +37,20 @@ export interface MilestoneInput {
   description: string;
 }
 
+export interface CompetitionInput {
+  id: string;
+  year: string;
+  name: string;
+  category: string;
+  placement: Placement;
+}
+
+export interface CourseInput {
+  id: string;
+  year: string;
+  title: string;
+}
+
 /** Tudo o que o atleta (ou responsável) preenche no formulário. */
 export interface AthleteFormValues {
   isMinor: boolean;
@@ -43,6 +58,8 @@ export interface AthleteFormValues {
   unitName: string;
   classGroup: string;
   belt: string;
+  /** Graus da faixa (0 a 4; até 6 na faixa preta). */
+  stripes: number;
   /** AAAA-MM */
   trainingStartDate: string;
   initialGoal: string;
@@ -51,7 +68,10 @@ export interface AthleteFormValues {
   mainChallenges: string;
   nextGoals: string;
   studentTestimonial: string;
+  playStyle: string;
   milestones: MilestoneInput[];
+  competitions: CompetitionInput[];
+  courses: CourseInput[];
   /** WhatsApp ou e-mail de quem cadastrou (área privada). */
   contact: string;
   /** Nome completo do responsável legal (só para menores; área privada). */
@@ -88,6 +108,7 @@ export function toFormValues(student: StudentProfile, priv: AthletePrivate | nul
     unitName: student.unitName,
     classGroup: student.classGroup,
     belt: student.belt ?? "Branca",
+    stripes: clampStripes(student.belt, student.stripes),
     trainingStartDate: student.trainingStartDate ?? "",
     initialGoal: student.initialGoal,
     motivationToStart: student.motivationToStart,
@@ -95,6 +116,7 @@ export function toFormValues(student: StudentProfile, priv: AthletePrivate | nul
     mainChallenges: student.mainChallenges ?? "",
     nextGoals: student.nextGoals,
     studentTestimonial: student.studentTestimonial ?? "",
+    playStyle: student.playStyle ?? "",
     milestones: student.milestones.map((m) => ({
       id: m.id,
       period: m.period,
@@ -102,6 +124,14 @@ export function toFormValues(student: StudentProfile, priv: AthletePrivate | nul
       title: m.title,
       description: m.description,
     })),
+    competitions: (student.competitions ?? []).map((c) => ({
+      id: c.id,
+      year: c.year,
+      name: c.name,
+      category: c.category,
+      placement: c.placement,
+    })),
+    courses: (student.courses ?? []).map((c) => ({ id: c.id, year: c.year, title: c.title })),
     contact: priv?.contact ?? "",
     guardianName: priv?.guardianName ?? "",
     // O aceite precisa ser confirmado de novo a cada envio.
@@ -137,6 +167,7 @@ export function buildStudentPayload(
     unitName: values.unitName,
     classGroup: values.classGroup,
     belt: values.belt,
+    stripes: clampStripes(values.belt, values.stripes),
     trainingStartDate: values.trainingStartDate,
     trainingDuration: months === null ? "" : formatTrainingTime(months),
     initialGoal: values.initialGoal.trim(),
@@ -145,7 +176,22 @@ export function buildStudentPayload(
     mainChallenges: values.mainChallenges.trim(),
     nextGoals: values.nextGoals.trim(),
     studentTestimonial: values.studentTestimonial.trim(),
+    playStyle: values.playStyle.trim(),
     milestones,
+    competitions: values.competitions
+      .filter((c) => c.name.trim() !== "")
+      .slice(0, 12)
+      .map((c) => ({
+        id: c.id,
+        year: c.year.trim(),
+        name: c.name.trim(),
+        category: c.category.trim(),
+        placement: c.placement,
+      })),
+    courses: values.courses
+      .filter((c) => c.title.trim() !== "")
+      .slice(0, 8)
+      .map((c) => ({ id: c.id, year: c.year.trim(), title: c.title.trim() })),
     achievementsSummary: milestones.slice(0, 5).map((m) => m.title),
     beforeAfterAuthorized: false,
     lgpdConsentAccepted: values.consentAccepted,
@@ -306,7 +352,13 @@ export function useReviewList(profile: UserProfile | null) {
 }
 
 export type ReviewDecision =
-  | { kind: "aprovar"; approverName: string; belt: string; termVerified: boolean }
+  | {
+      kind: "aprovar";
+      approverName: string;
+      belt: string;
+      stripes: number;
+      termVerified: boolean;
+    }
   | { kind: "ajustar"; note: string }
   | { kind: "ocultar" };
 
@@ -320,6 +372,7 @@ export async function reviewAthlete(studentId: string, decision: ReviewDecision)
       reviewNote: "",
       termVerified: decision.termVerified,
       belt: decision.belt,
+      stripes: clampStripes(decision.belt, decision.stripes),
     });
   } else if (decision.kind === "ajustar") {
     await updateDoc(ref, { moderationStatus: "ajustar", reviewNote: decision.note.trim() });
