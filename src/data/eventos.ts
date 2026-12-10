@@ -5,6 +5,18 @@ import type { DestaqueEvento } from "../types/destaque";
 // Só inclua informações confirmadas pela equipe.
 export const DESTAQUES_EVENTOS: DestaqueEvento[] = [
   {
+    id: "oficina-da-luta",
+    tipo: "evento",
+    rotulo: "Oficina da Luta",
+    titulo: "Uma academia, uma família",
+    descricao:
+      "Conheça a Oficina da Luta, parceira em destaque da HAZÁQ, com treinos na unidade Jardim Primavera.",
+    dataLabel: "Jardim Primavera · Duque de Caxias",
+    ctaLabel: "Ver horários e modalidades",
+    ctaPage: "unidades",
+    imageUrl: "/oficina-da-luta.jpg",
+  },
+  {
     id: "hazaq-open",
     tipo: "evento",
     rotulo: "Evento da equipe",
@@ -21,7 +33,7 @@ export const DESTAQUES_EVENTOS: DestaqueEvento[] = [
     rotulo: "Venha treinar",
     titulo: "Aula experimental",
     descricao:
-      "Escolha a unidade e a turma, infantil, juvenil ou adulta, e venha conhecer o tatame da Hazaq.",
+      "Escolha a unidade e a turma, infantil, juvenil ou adulta, e venha conhecer o tatame.",
     localLabel: "Campos Elíseos e Jardim Primavera",
     ctaLabel: "Agendar aula experimental",
     ctaPage: "contato",
