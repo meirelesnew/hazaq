@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import "./styles/theme.css";
 import "./styles/overrides.css";
-import hazaqLogoUrl from "./assets/logo.png";
 import { DESTAQUES_EVENTOS } from "./data/eventos";
 import { useAuth } from "./lib/authContext";
 import { useStudents } from "./lib/students";
@@ -248,12 +247,8 @@ export function App() {
                   src={`${BASE_PATH}oficina-da-luta.png`}
                   alt="Oficina da Luta"
                 />
-                <p>em parceria com</p>
-                <img
-                  className="hero__logo hero__logo--hazaq"
-                  src={hazaqLogoUrl}
-                  alt="HAZÁQ Jiu-Jitsu"
-                />
+               
+            
               </div>
             </section>
             <div className="container">
@@ -590,13 +585,9 @@ export function App() {
         <div className="container site-footer__grid">
           <div>
             <div className="site-footer__brand">
-              <img
-                className="site-footer__logo"
-                src={hazaqLogoUrl}
-                alt=""
-                width="48"
-                height="48"
-              />
+            <div className="site-footer__brand">
+            <p className="site-footer__title">Oficina da Luta + HAZÁQ</p>
+          </div>
               <p className="site-footer__title">HAZÁQ C.E/JP</p>
             </div>
             <p>

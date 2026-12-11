@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import hazaqLogoUrl from "../assets/logo.png";
 import { useAuth } from "../lib/authContext";
 
 interface HeaderProps {
@@ -38,23 +37,21 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
           type="button"
           className="brand"
           onClick={() => go("home")}
-          aria-label="Oficina da Luta em destaque, em parceria com HAZÁQ: início"
+          aria-label="Oficina da Luta: início"
         >
           <span className="brand__feature">
             <img
               className="brand__logo brand__logo--oficina"
               src={OFICINA_LOGO}
-              alt=""
-              width="52"
-              height="52"
+              alt="Oficina da Luta"
+              width="44"
+              height="44"
+              style={{ width: "44px", height: "44px", maxWidth: "44px", objectFit: "contain" }}
             />
             <span className="brand__text">
               <span className="brand__name">OFICINA DA LUTA</span>
               <span className="brand__sub">Jiu-Jitsu · Duque de Caxias</span>
             </span>
-          </span>
-          <span className="brand__partner">
-            em parceria com <img src={hazaqLogoUrl} alt="HAZÁQ" />
           </span>
         </button>
 
