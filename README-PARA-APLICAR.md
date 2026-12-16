@@ -37,4 +37,4 @@ Depois aguarde o workflow do GitHub Actions ficar verde. Não publique regras do
 
 ## Revisão dos dados
 
-Você confirmou em 10/12/2026 que horários e preços estão atualizados. Confirme novamente com a equipe se houver alterações futuras. Endereço detalhado só é exibido para Jardim Primavera conforme o cartaz. O telefone do WhatsApp no fluxo de aula é `21 97922-50406`.
+Você confirmou em 10/12/2026 que horários e preços estão atualizados. Confirme novamente com a equipe se houver alterações futuras. Endereço detalhado só é exibido para Jardim Primavera conforme o cartaz. O telefone do WhatsApp no fluxo de aula é `(21) 97925-0406` (as duas unidades), definido em `src/lib/whatsapp.ts`.

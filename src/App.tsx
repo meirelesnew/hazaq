@@ -6,6 +6,13 @@ import { DESTAQUES_EVENTOS } from "./data/eventos";
 import { useAuth } from "./lib/authContext";
 import { useStudents } from "./lib/students";
 import { isFirebaseConfigured } from "./lib/firebase";
+import {
+  TRIAL_FALLBACK_MESSAGE,
+  WHATSAPP_DISPLAY,
+  buildTrialMessage,
+  sendTrialRequest,
+  whatsappUrl,
+} from "./lib/whatsapp";
 import { Header } from "./components/Header";
 import { HeroCarousel } from "./components/HeroCarousel";
 import { StudentCard } from "./components/StudentCard";
@@ -16,7 +23,6 @@ import { ReviewPanel } from "./components/ReviewPanel";
 import { UnitSchedules } from "./components/UnitSchedules";
 import { athleteHash, parseAthleteHash } from "./lib/route";
 
-const WHATSAPP_NUMBER = "55219792250406";
 const BASE_PATH = import.meta.env.BASE_URL;
 
 const PAGE_TITLES: Record<string, string> = {
@@ -60,6 +66,7 @@ export function App() {
   const [trialConsent, setTrialConsent] = useState(false);
   const [trialSubmitted, setTrialSubmitted] = useState(false);
   const [trialError, setTrialError] = useState("");
+  const [trialSaveStatus, setTrialSaveStatus] = useState<"saved" | "failed" | "skipped">("skipped");
   const [privacyTargetId, setPrivacyTargetId] = useState("aluno-1");
   const [privacyAction, setPrivacyAction] = useState<"ocultar" | "excluir">("ocultar");
   const [privacyFeedback, setPrivacyFeedback] = useState("");
@@ -166,32 +173,14 @@ export function App() {
     e.preventDefault();
     if (!trialConsent || (trialIsMinor && !trialGuardianName.trim())) return;
     setTrialError("");
-    const message = [
-      "Olá! Quero agendar uma aula experimental na Oficina da Luta.",
-      `Nome: ${trialName.trim()}`,
-      `Unidade: ${trialUnit}`,
-      `Turma: ${trialClassType}`,
-      `Contato: ${trialContact.trim()}`,
-      ...(trialIsMinor ? [`Aluno menor de idade; responsável: ${trialGuardianName.trim()}`] : []),
-    ].join("\n");
-
-    if (isFirebaseConfigured) {
-      try {
-        await createTrialRequest({
-          name: trialName,
-          unit: trialUnit,
-          classType: trialClassType,
-          isMinor: trialIsMinor,
-          guardianName: trialGuardianName.trim() || undefined,
-          contact: trialContact.trim(),
-          lgpdConsentAccepted: true,
-        });
-      } catch (error) {
-        console.warn("Falha ao enviar solicitação:", error);
-        setTrialError("Não foi possível enviar agora. Tente novamente.");
-        return;
-      }
-    }
+    const message = buildTrialMessage({
+      name: trialName,
+      unit: trialUnit,
+      classType: trialClassType,
+      contact: trialContact,
+      isMinor: trialIsMinor,
+      guardianName: trialGuardianName,
+    });
 
     try {
       sessionStorage.setItem("trial-whatsapp-message", message);
@@ -199,12 +188,30 @@ export function App() {
       /* storage may be disabled */
     }
 
+    const result = await sendTrialRequest({
+      save: isFirebaseConfigured
+        ? () =>
+            createTrialRequest({
+              name: trialName,
+              unit: trialUnit,
+              classType: trialClassType,
+              isMinor: trialIsMinor,
+              guardianName: trialGuardianName.trim() || undefined,
+              contact: trialContact.trim(),
+              lgpdConsentAccepted: true,
+            })
+        : null,
+      openTab: () => window.open("", "_blank"),
+      url: whatsappUrl(message),
+    });
+
+    setTrialSaveStatus(result.saveStatus);
+    if (result.saveStatus === "failed") {
+      setTrialError(
+        "Não conseguimos registrar o pedido no site agora, mas você pode enviar a mensagem pelo WhatsApp."
+      );
+    }
     setTrialSubmitted(true);
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
   };
 
   return (
@@ -394,19 +401,27 @@ export function App() {
             )}
             {trialSubmitted ? (
               <div className="notice notice--ok">
-                <p>
-                  Solicitação {isFirebaseConfigured ? "registrada" : "simulada"} para{" "}
-                  <strong>{trialName || "o aluno"}</strong> na unidade{" "}
-                  <strong>{trialUnit}</strong> ({trialClassType}).
-                </p>
+                {trialSaveStatus === "failed" ? (
+                  <p role="alert">{trialError}</p>
+                ) : (
+                  <p>
+                    Solicitação {trialSaveStatus === "saved" ? "registrada" : "simulada"} para{" "}
+                    <strong>{trialName || "o aluno"}</strong> na unidade{" "}
+                    <strong>{trialUnit}</strong> ({trialClassType}).
+                  </p>
+                )}
+                <p>Se o WhatsApp não abriu sozinho, toque no botão abaixo e envie a mensagem.</p>
                 <a
                   className="btn btn--primary"
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                    typeof sessionStorage !== "undefined"
-                      ? sessionStorage.getItem("trial-whatsapp-message") ||
-                          "Olá! Quero agendar uma aula experimental na Oficina da Luta."
-                      : "Olá! Quero agendar uma aula experimental na Oficina da Luta."
-                  )}`}
+                  href={whatsappUrl(
+                    (() => {
+                      try {
+                        return sessionStorage.getItem("trial-whatsapp-message") || TRIAL_FALLBACK_MESSAGE;
+                      } catch {
+                        return TRIAL_FALLBACK_MESSAGE;
+                      }
+                    })()
+                  )}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -421,6 +436,8 @@ export function App() {
                       setTrialContact("");
                       setTrialGuardianName("");
                       setTrialConsent(false);
+                      setTrialError("");
+                      setTrialSaveStatus("skipped");
                     }}
                   >
                     Nova solicitação
@@ -610,11 +627,11 @@ export function App() {
             <p>
               WhatsApp:{" "}
               <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                href={whatsappUrl()}
                 target="_blank"
                 rel="noreferrer"
               >
-                (21) 97922-50406
+                {WHATSAPP_DISPLAY}
               </a>
             </p>
           </div>
