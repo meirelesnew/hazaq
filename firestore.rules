@@ -166,6 +166,7 @@ service cloud.firestore {
         && (request.resource.data.moderationStatus != 'aprovado'
             || (resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar']
                 && resource.data.lgpdConsentAccepted == true
+                && validAthleteContent(resource.data)
                 && readyForReview(resource.data)
                 && hasConsent(studentId)
                 && (resource.data.isMinor == false
