@@ -380,7 +380,7 @@ function buildPublicProfile(data: Record<string, unknown>): Record<string, unkno
     trainingDuration: data.trainingDuration,
     trainingStartDate: data.trainingStartDate,
     belt: data.belt,
-    stripes: data.stripes,
+    stripes: data.stripes ?? 0,
     playStyle: data.playStyle ?? "",
     competitions: data.competitions ?? [],
     courses: data.courses ?? [],
