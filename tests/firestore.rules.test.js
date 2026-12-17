@@ -11,6 +11,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
@@ -36,6 +37,60 @@ async function seed(path, data) {
 
 function signedIn(user) {
   return testEnv.authenticatedContext(user.uid).firestore();
+}
+
+function completeStudent(overrides = {}) {
+  return {
+    ownerUid: users.studentA.uid,
+    displayNameOrNickname: 'Atleta de teste',
+    useAvatarInsteadOfPhoto: true,
+    isMinor: false,
+    unitName: 'Campos Elíseos',
+    classGroup: 'Adulto',
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: '',
+    competitions: [],
+    courses: [],
+    trainingStartDate: '2025-01',
+    trainingDuration: '1 ano',
+    initialGoal: 'Aprender',
+    motivationToStart: 'Evoluir',
+    storyBeforeAcademy: 'História autorizada.',
+    mainChallenges: '',
+    nextGoals: 'Continuar treinando',
+    studentTestimonial: '',
+    milestones: [],
+    achievementsSummary: [],
+    beforeAfterAuthorized: false,
+    lgpdConsentAccepted: true,
+    moderationStatus: 'aprovado',
+    ...overrides,
+  };
+}
+
+function publicProjection(source) {
+  return {
+    displayNameOrNickname: source.displayNameOrNickname,
+    useAvatarInsteadOfPhoto: source.useAvatarInsteadOfPhoto,
+    unitName: source.unitName,
+    classGroup: source.classGroup,
+    trainingDuration: source.trainingDuration,
+    trainingStartDate: source.trainingStartDate,
+    belt: source.belt,
+    stripes: source.stripes,
+    playStyle: source.playStyle,
+    competitions: source.competitions,
+    courses: source.courses,
+    initialGoal: source.initialGoal,
+    motivationToStart: source.motivationToStart,
+    storyBeforeAcademy: source.storyBeforeAcademy,
+    mainChallenges: source.mainChallenges,
+    nextGoals: source.nextGoals,
+    studentTestimonial: source.studentTestimonial,
+    milestones: source.milestones,
+    achievementsSummary: source.achievementsSummary,
+  };
 }
 
 before(async () => {
@@ -225,6 +280,39 @@ test('visitante lê a projeção pública sem campos internos', async () => {
   assert.equal(snapshot.data().moderationStatus, undefined);
 });
 
+
+
+test('dono não pode alterar a unidade nem aprovar o responsável por conta própria', async () => {
+  await seed('students/student-a', completeStudent());
+  const db = signedIn(users.studentA);
+  await assertFails(updateDoc(doc(db, 'students/student-a'), {
+    unitName: 'Jardim Primavera',
+  }));
+  await assertFails(updateDoc(doc(db, 'students/student-a'), {
+    guardianApprovalStatus: 'aprovado',
+  }));
+});
+
+test('dono não consegue ocultar perfil deixando a projeção pública ativa', async () => {
+  const source = completeStudent();
+  await seed('students/student-a', source);
+  await seed('studentsPublic/student-a', publicProjection(source));
+  const db = signedIn(users.studentA);
+  await assertFails(updateDoc(doc(db, 'students/student-a'), {
+    moderationStatus: 'oculto',
+  }));
+});
+
+test('dono consegue ocultar perfil removendo a projeção no mesmo batch', async () => {
+  const source = completeStudent();
+  await seed('students/student-a', source);
+  await seed('studentsPublic/student-a', publicProjection(source));
+  const db = signedIn(users.studentA);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'students/student-a'), { moderationStatus: 'oculto' });
+  batch.delete(doc(db, 'studentsPublic/student-a'));
+  await assertSucceeds(batch.commit());
+});
 
 test('professor da unidade aprova e publica somente a projeção permitida no mesmo batch', async () => {
   const source = {
