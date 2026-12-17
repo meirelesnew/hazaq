@@ -253,7 +253,8 @@ service cloud.firestore {
         && request.resource.data.get('submittedByUid', null)
             == (signedIn() ? request.auth.uid : null);
 
-      allow read: if isAdmin() || isProfessor();
+      // Professor só acessa pedidos da unidade vinculada ao próprio usuário.
+      allow read: if isAdmin() || isUnitProfessor(resource.data.unit);
       allow update, delete: if isAdmin();
     }
 
@@ -277,7 +278,15 @@ service cloud.firestore {
         && request.resource.data.get('requesterUid', null)
             == (signedIn() ? request.auth.uid : null);
 
-      allow read: if isAdmin() || isProfessor();
+      // O pedido aponta para o atleta; a unidade é conferida no documento de origem.
+      // Se o atleta não existir mais, somente o ADM poderá consultar o pedido.
+      allow read: if isAdmin() || (
+        isProfessor()
+        && exists(/databases/$(database)/documents/students/$(resource.data.studentId))
+        && isUnitProfessor(
+          get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.unitName
+        )
+      );
       allow update, delete: if isAdmin();
     }
   }
