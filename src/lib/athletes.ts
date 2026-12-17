@@ -198,9 +198,8 @@ export function buildStudentPayload(
     moderationStatus: status,
   };
 
-  if (values.isMinor) {
-    payload.guardianApprovalStatus = values.consentAccepted ? "aprovado" : "pendente";
-  }
+  // A aprovação do responsável nunca é declarada pelo próprio cadastro.
+  // Ela será registrada pela equipe após conferir o termo assinado.
   return payload;
 }
 
@@ -236,23 +235,32 @@ export async function saveAthlete(params: {
   }
 
   const batch = writeBatch(db);
+  const publicRef = doc(db, "studentsPublic", studentRef.id);
   if (id) {
     // ownerUid e isMinor não mudam depois que o perfil é criado.
     const editable = { ...payload };
     delete editable.ownerUid;
     delete editable.isMinor;
     batch.update(studentRef, editable);
+    // Qualquer edição retira a projeção pública até nova aprovação.
+    batch.delete(publicRef);
   } else {
     batch.set(studentRef, payload);
   }
-  batch.set(doc(db, "athletePrivate", studentRef.id), privateData);
+  // Merge preserva o histórico de consentimento quando o formulário é editado
+  // sem um novo aceite; um novo aceite grava versão e timestamp do servidor.
+  batch.set(doc(db, "athletePrivate", studentRef.id), privateData, { merge: true });
   await batch.commit();
   return studentRef.id;
 }
 
 /** Quem cadastrou pode ocultar o próprio perfil do site (a qualquer momento). */
 export async function hideOwnAthlete(studentId: string): Promise<void> {
-  await updateDoc(doc(getDb(), "students", studentId), { moderationStatus: "oculto" });
+  const db = getDb();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "students", studentId), { moderationStatus: "oculto" });
+  batch.delete(doc(db, "studentsPublic", studentId));
+  await batch.commit();
 }
 
 /** Exclui o perfil e os dados privados (direito de exclusão do titular). */
@@ -261,6 +269,7 @@ export async function deleteAthlete(studentId: string): Promise<void> {
   const batch = writeBatch(db);
   batch.delete(doc(db, "students", studentId));
   batch.delete(doc(db, "athletePrivate", studentId));
+  batch.delete(doc(db, "studentsPublic", studentId));
   await batch.commit();
 }
 
@@ -362,21 +371,57 @@ export type ReviewDecision =
   | { kind: "ajustar"; note: string }
   | { kind: "ocultar" };
 
+function buildPublicProfile(data: Record<string, unknown>): Record<string, unknown> {
+  return {
+    displayNameOrNickname: data.displayNameOrNickname,
+    useAvatarInsteadOfPhoto: data.useAvatarInsteadOfPhoto,
+    unitName: data.unitName,
+    classGroup: data.classGroup,
+    trainingDuration: data.trainingDuration,
+    trainingStartDate: data.trainingStartDate,
+    belt: data.belt,
+    stripes: data.stripes,
+    playStyle: data.playStyle ?? "",
+    competitions: data.competitions ?? [],
+    courses: data.courses ?? [],
+    initialGoal: data.initialGoal,
+    motivationToStart: data.motivationToStart,
+    storyBeforeAcademy: data.storyBeforeAcademy,
+    mainChallenges: data.mainChallenges,
+    nextGoals: data.nextGoals,
+    studentTestimonial: data.studentTestimonial,
+    milestones: data.milestones,
+    achievementsSummary: data.achievementsSummary,
+  };
+}
+
 /** Aplica a decisão do professor/ADM sobre um perfil. */
 export async function reviewAthlete(studentId: string, decision: ReviewDecision): Promise<void> {
-  const ref = doc(getDb(), "students", studentId);
+  const db = getDb();
+  const ref = doc(db, "students", studentId);
+  const publicRef = doc(db, "studentsPublic", studentId);
+  const snapshot = await getDoc(ref);
+  if (!snapshot.exists()) throw new Error("Perfil não encontrado.");
+
+  const batch = writeBatch(db);
   if (decision.kind === "aprovar") {
-    await updateDoc(ref, {
+    const updates = {
       moderationStatus: "aprovado",
       approvedBy: decision.approverName,
       reviewNote: "",
       termVerified: decision.termVerified,
+      guardianApprovalStatus: "aprovado",
       belt: decision.belt,
       stripes: clampStripes(decision.belt, decision.stripes),
-    });
+    };
+    batch.update(ref, updates);
+    batch.set(publicRef, buildPublicProfile({ ...snapshot.data(), ...updates }));
   } else if (decision.kind === "ajustar") {
-    await updateDoc(ref, { moderationStatus: "ajustar", reviewNote: decision.note.trim() });
+    batch.update(ref, { moderationStatus: "ajustar", reviewNote: decision.note.trim() });
+    batch.delete(publicRef);
   } else {
-    await updateDoc(ref, { moderationStatus: "oculto" });
+    batch.update(ref, { moderationStatus: "oculto" });
+    batch.delete(publicRef);
   }
+  await batch.commit();
 }
