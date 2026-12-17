@@ -149,6 +149,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(ownerEditableKeys())
         && validAthleteContent(request.resource.data)
         && validOwnerStatus(request.resource.data, ['rascunho', 'aguardando_aprovacao', 'oculto'])
+        // O dono precisa remover a projeção no mesmo batch em que tira o perfil do ar.
+        && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lgpdConsentAccepted'])
             || request.resource.data.lgpdConsentAccepted != true
             || hasConsentAfter(studentId));
@@ -163,6 +165,11 @@ service cloud.firestore {
         && request.resource.data.moderationStatus in ['aprovado', 'ajustar', 'aguardando_aprovacao', 'oculto']
         && validBelt(request.resource.data.belt)
         && validStripes(request.resource.data)
+        // Aprovação e projeção são atômicas; qualquer outra decisão remove a projeção.
+        && ((request.resource.data.moderationStatus == 'aprovado'
+             && existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId)))
+            || (request.resource.data.moderationStatus != 'aprovado'
+                && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId))))
         && (request.resource.data.moderationStatus != 'aprovado'
             || (resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar']
                 && resource.data.lgpdConsentAccepted == true
@@ -183,7 +190,8 @@ service cloud.firestore {
 
       allow create: if ownerCreate(studentId);
       allow update: if ownerUpdate(studentId) || moderatorUpdate(studentId);
-      allow delete: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow delete: if ((signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin())
+        && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId));
     }
 
     // ---------------------------------------------------------------
