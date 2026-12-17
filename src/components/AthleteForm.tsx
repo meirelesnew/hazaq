@@ -231,6 +231,7 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
             <select
               className="input"
               value={values.unitName}
+              disabled={lockMinor}
               onChange={(e) => set("unitName", e.target.value)}
             >
               {UNITS.map((unit) => (
