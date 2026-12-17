@@ -69,6 +69,50 @@ beforeEach(async () => {
     isMinor: false,
   });
 
+  // A projeção pública contém apenas os campos permitidos pela vitrine.
+  await seed('studentsPublic/student-a', {
+    displayNameOrNickname: 'Atleta A',
+    useAvatarInsteadOfPhoto: true,
+    unitName: 'Campos Elíseos',
+    classGroup: 'Adulto',
+    trainingDuration: '1 ano',
+    trainingStartDate: '2025-01',
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: '',
+    competitions: [],
+    courses: [],
+    initialGoal: 'Aprender',
+    motivationToStart: 'Evoluir',
+    storyBeforeAcademy: 'História autorizada para publicação.',
+    mainChallenges: '',
+    nextGoals: 'Continuar treinando',
+    studentTestimonial: '',
+    milestones: [],
+    achievementsSummary: [],
+  });
+  await seed('studentsPublic/student-b', {
+    displayNameOrNickname: 'Atleta B',
+    useAvatarInsteadOfPhoto: true,
+    unitName: 'Jardim Primavera',
+    classGroup: 'Adulto',
+    trainingDuration: '6 meses',
+    trainingStartDate: '2026-01',
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: '',
+    competitions: [],
+    courses: [],
+    initialGoal: 'Aprender',
+    motivationToStart: 'Evoluir',
+    storyBeforeAcademy: '',
+    mainChallenges: '',
+    nextGoals: 'Continuar treinando',
+    studentTestimonial: '',
+    milestones: [],
+    achievementsSummary: [],
+  });
+
   await seed('trialRequests/trial-a', {
     name: 'Pedido A',
     unit: 'Campos Elíseos',
@@ -164,8 +208,47 @@ test('outro aluno não lê dados privados alheios', async () => {
   await assertFails(getDoc(doc(signedIn(users.studentB), 'athletePrivate/student-a')));
 });
 
-test('visitante lê perfil aprovado com consentimento — registra o comportamento público atual', async () => {
+test('visitante não lê o documento privado de students, mesmo aprovado', async () => {
   const db = testEnv.unauthenticatedContext().firestore();
-  const snapshot = await assertSucceeds(getDoc(doc(db, 'students/student-a')));
-  assert.equal(snapshot.data().storyBeforeAcademy, 'Texto de exemplo que não deve ser tratado como dado público ideal.');
+  await assertFails(getDoc(doc(db, 'students/student-a')));
+});
+
+test('visitante lê a projeção pública sem campos internos', async () => {
+  const db = testEnv.unauthenticatedContext().firestore();
+  const snapshot = await assertSucceeds(getDoc(doc(db, 'studentsPublic/student-a')));
+  assert.equal(snapshot.data().displayNameOrNickname, 'Atleta A');
+  assert.equal(snapshot.data().storyBeforeAcademy, 'História autorizada para publicação.');
+  assert.equal(snapshot.data().ownerUid, undefined);
+  assert.equal(snapshot.data().isMinor, undefined);
+  assert.equal(snapshot.data().lgpdConsentAccepted, undefined);
+  assert.equal(snapshot.data().moderationStatus, undefined);
+});
+
+test('aluno não pode criar ou alterar a projeção pública', async () => {
+  const db = signedIn(users.studentA);
+  await assertFails(setDoc(doc(db, 'studentsPublic/student-a'), {
+    displayNameOrNickname: 'Nome alterado',
+    useAvatarInsteadOfPhoto: true,
+    unitName: 'Campos Elíseos',
+    classGroup: 'Adulto',
+    trainingDuration: '1 ano',
+    trainingStartDate: '2025-01',
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: '',
+    competitions: [],
+    courses: [],
+    initialGoal: 'Aprender',
+    motivationToStart: 'Evoluir',
+    storyBeforeAcademy: '',
+    mainChallenges: '',
+    nextGoals: 'Continuar treinando',
+    studentTestimonial: '',
+    milestones: [],
+    achievementsSummary: [],
+  }));
+});
+
+test('um aluno não lê o documento privado de outro atleta', async () => {
+  await assertFails(getDoc(doc(signedIn(users.studentA), 'students/student-b')));
 });
