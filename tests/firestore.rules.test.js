@@ -314,6 +314,27 @@ test('dono consegue ocultar perfil removendo a projeção no mesmo batch', async
   await assertSucceeds(batch.commit());
 });
 
+
+test('professor não aprova nem publica sem prova privada do consentimento', async () => {
+  const source = completeStudent({ moderationStatus: 'aguardando_aprovacao' });
+  await seed('students/student-c', source);
+  // Intencionalmente não cria athletePrivate/student-c.
+
+  const db = signedIn(users.professorA);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'students/student-c'), {
+    moderationStatus: 'aprovado',
+    approvedBy: 'Professor de teste',
+    reviewNote: '',
+    termVerified: false,
+    guardianApprovalStatus: 'aprovado',
+    belt: 'Branca',
+    stripes: 0,
+  });
+  batch.set(doc(db, 'studentsPublic/student-c'), publicProjection(source));
+  await assertFails(batch.commit());
+});
+
 test('professor da unidade aprova e publica somente a projeção permitida no mesmo batch', async () => {
   const source = {
     ownerUid: users.studentA.uid,
