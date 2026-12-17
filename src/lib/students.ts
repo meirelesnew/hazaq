@@ -10,8 +10,8 @@ import type { UserProfile } from "./authContext";
 import type { StudentProfile } from "../types/aluno";
 import { INITIAL_STUDENTS } from "../data/mockAlunos";
 
-/** "firestore" = dados reais; "mock" = fallback local (sem .env ou coleção vazia). */
-export type StudentsSource = "firestore" | "mock";
+/** Origem dos dados exibidos na vitrine. Erro não aciona fallback para mocks. */
+export type StudentsSource = "firestore" | "mock" | "error";
 
 export interface TrialRequest {
   name: string;
@@ -55,7 +55,9 @@ export function useStudents(profile: UserProfile | null) {
   const [students, setStudents] = useState<StudentProfile[]>(
     isFirebaseConfigured ? [] : INITIAL_STUDENTS
   );
-  const [source, setSource] = useState<StudentsSource>("mock");
+  const [source, setSource] = useState<StudentsSource>(
+    isFirebaseConfigured ? "firestore" : "mock"
+  );
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -83,7 +85,7 @@ export function useStudents(profile: UserProfile | null) {
       (error) => {
         console.warn("Firestore indisponível; a vitrine não exibirá dados locais:", error);
         setStudents([]);
-        setSource("mock");
+        setSource("error");
         setNotice(
           moderator
             ? "Não foi possível carregar a vitrine pública. Verifique a conexão e as regras do Firestore."
@@ -109,9 +111,9 @@ export function useStudents(profile: UserProfile | null) {
 
   const removeStudent = useCallback(
     (studentId: string) => {
-      setStudents((prev) => prev.filter((item) => item.id !== studentId));
       // A exclusão real deve remover origem, dados privados e projeção no mesmo batch.
       if (isFirebaseConfigured) return;
+      setStudents((prev) => prev.filter((item) => item.id !== studentId));
     },
     []
   );
