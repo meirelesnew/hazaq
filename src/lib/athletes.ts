@@ -203,7 +203,8 @@ export function buildStudentPayload(
 }
 
 /**
- * Cria ou atualiza o perfil (documento público/moderável) e os dados privados no mesmo envio.
+ * Cria ou atualiza o cadastro privado/moderável e os dados privados no mesmo envio.
+ * A projeção pública só é criada pela equipe no momento da aprovação.
  * Devolve o id do perfil.
  */
 export async function saveAthlete(params: {
