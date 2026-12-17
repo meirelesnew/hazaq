@@ -53,13 +53,13 @@ service cloud.firestore {
     // Edição pelo dono sempre tira o perfil do ar (status nunca fica "aprovado").
     // ---------------------------------------------------------------
     function ownerEditableKeys() {
-      return ['displayNameOrNickname', 'useAvatarInsteadOfPhoto', 'unitName', 'classGroup',
+      // Unidade e aprovação do responsável são controladas pela equipe.
+      return ['displayNameOrNickname', 'useAvatarInsteadOfPhoto', 'classGroup',
               'belt', 'stripes', 'playStyle', 'competitions', 'courses',
               'trainingStartDate', 'trainingDuration', 'initialGoal',
               'motivationToStart', 'storyBeforeAcademy', 'mainChallenges', 'nextGoals',
               'studentTestimonial', 'milestones', 'achievementsSummary',
-              'beforeAfterAuthorized', 'guardianApprovalStatus', 'lgpdConsentAccepted',
-              'moderationStatus'];
+              'beforeAfterAuthorized', 'lgpdConsentAccepted', 'moderationStatus'];
     }
 
     // Graus da faixa: 0 a 4 (até 6 na faixa preta). Campo opcional.
@@ -104,20 +104,35 @@ service cloud.firestore {
         && d.trainingStartDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
         && d.initialGoal.size() >= 1
         && d.motivationToStart.size() >= 1
-        && d.nextGoals.size() >= 1
-        && (d.isMinor == false || d.guardianApprovalStatus == 'aprovado');
+        && d.nextGoals.size() >= 1;
     }
 
     function validOwnerStatus(d, allowed) {
       return d.moderationStatus in allowed
-        && (d.moderationStatus != 'aguardando_aprovacao' || readyForReview(d))
-        && (d.isMinor == false || d.guardianApprovalStatus in ['pendente', 'aprovado']);
+        && (d.moderationStatus != 'aguardando_aprovacao' || readyForReview(d));
     }
 
-    function ownerCreate() {
+    function hasConsentAfter(studentId) {
+      let privatePath = /databases/$(database)/documents/athletePrivate/$(studentId);
+      return existsAfter(privatePath)
+        && getAfter(privatePath).data.keys().hasAll(['consentVersion', 'consentAcceptedAt'])
+        && getAfter(privatePath).data.consentVersion is string
+        && getAfter(privatePath).data.consentAcceptedAt == request.time;
+    }
+
+    function hasConsent(studentId) {
+      let privatePath = /databases/$(database)/documents/athletePrivate/$(studentId);
+      return exists(privatePath)
+        && get(privatePath).data.keys().hasAll(['consentVersion', 'consentAcceptedAt'])
+        && get(privatePath).data.consentVersion is string
+        && get(privatePath).data.consentAcceptedAt is timestamp;
+    }
+
+    function ownerCreate(studentId) {
       return signedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['ownerUid', 'isMinor'].concat(ownerEditableKeys()))
+        && (request.resource.data.lgpdConsentAccepted != true || hasConsentAfter(studentId))
+        && request.resource.data.keys().hasOnly(['ownerUid', 'isMinor', 'unitName'].concat(ownerEditableKeys()))
         && request.resource.data.keys().hasAll(['ownerUid', 'isMinor', 'displayNameOrNickname',
              'useAvatarInsteadOfPhoto', 'unitName', 'classGroup', 'belt', 'trainingStartDate',
              'trainingDuration', 'initialGoal', 'motivationToStart', 'storyBeforeAcademy',
@@ -128,39 +143,55 @@ service cloud.firestore {
         && validOwnerStatus(request.resource.data, ['rascunho', 'aguardando_aprovacao']);
     }
 
-    function ownerUpdate() {
+    function ownerUpdate(studentId) {
       return signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(ownerEditableKeys())
         && validAthleteContent(request.resource.data)
-        && validOwnerStatus(request.resource.data, ['rascunho', 'aguardando_aprovacao', 'oculto']);
+        && validOwnerStatus(request.resource.data, ['rascunho', 'aguardando_aprovacao', 'oculto'])
+        // O dono precisa remover a projeção no mesmo batch em que tira o perfil do ar.
+        && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lgpdConsentAccepted'])
+            || request.resource.data.lgpdConsentAccepted != true
+            || hasConsentAfter(studentId));
     }
 
-    function moderatorUpdate() {
+    function moderatorUpdate(studentId) {
       return (isAdmin() || isUnitProfessor(resource.data.unitName))
         && resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar', 'aprovado', 'oculto']
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt', 'stripes'])
+             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified',
+                       'guardianApprovalStatus', 'belt', 'stripes'])
         && request.resource.data.moderationStatus in ['aprovado', 'ajustar', 'aguardando_aprovacao', 'oculto']
         && validBelt(request.resource.data.belt)
         && validStripes(request.resource.data)
+        // Aprovação e projeção são atômicas; qualquer outra decisão remove a projeção.
+        && ((request.resource.data.moderationStatus == 'aprovado'
+             && existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId)))
+            || (request.resource.data.moderationStatus != 'aprovado'
+                && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId))))
         && (request.resource.data.moderationStatus != 'aprovado'
-            || (resource.data.lgpdConsentAccepted == true
+            || (resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar']
+                && resource.data.lgpdConsentAccepted == true
+                && validAthleteContent(resource.data)
+                && readyForReview(resource.data)
+                && hasConsent(studentId)
                 && (resource.data.isMinor == false
-                    || (resource.data.guardianApprovalStatus == 'aprovado'
-                        && request.resource.data.termVerified == true))));
+                    || (request.resource.data.guardianApprovalStatus == 'aprovado'
+                        && request.resource.data.termVerified == true
+                        && get(/databases/$(database)/documents/athletePrivate/$(studentId)).data.termDeclared == true))));
     }
 
     match /students/{studentId} {
-      allow read: if (resource.data.moderationStatus == 'aprovado'
-                      && resource.data.lgpdConsentAccepted == true)
-                  || (signedIn() && resource.data.ownerUid == request.auth.uid)
+      // A coleção de origem nunca é pública: contém narrativas e dados de moderação.
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
                   || isAdmin()
                   || isUnitProfessor(resource.data.unitName);
 
-      allow create: if ownerCreate();
-      allow update: if ownerUpdate() || moderatorUpdate();
-      allow delete: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if ownerCreate(studentId);
+      allow update: if ownerUpdate(studentId) || moderatorUpdate(studentId);
+      allow delete: if ((signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin())
+        && !existsAfter(/databases/$(database)/documents/studentsPublic/$(studentId));
     }
 
     // ---------------------------------------------------------------
@@ -176,9 +207,27 @@ service cloud.firestore {
         && (!d.keys().hasAny(['guardianName'])
             || (d.guardianName is string && d.guardianName.size() >= 2 && d.guardianName.size() <= 80))
         && (!d.keys().hasAny(['termDeclared']) || d.termDeclared is bool)
-        && (!d.keys().hasAny(['consentVersion'])
-            || (d.consentVersion is string && d.consentVersion.size() <= 40))
-        && (!d.keys().hasAny(['consentAcceptedAt']) || d.consentAcceptedAt == request.time);
+        && (!d.keys().hasAny(['consentVersion', 'consentAcceptedAt'])
+            || (d.keys().hasAll(['consentVersion', 'consentAcceptedAt'])
+                && d.consentVersion is string && d.consentVersion.size() <= 40
+                && d.consentAcceptedAt is timestamp));
+    }
+
+    function validPrivateCreate(d) {
+      return validPrivate(d)
+        && (!d.keys().hasAny(['consentVersion', 'consentAcceptedAt'])
+            || (d.keys().hasAll(['consentVersion', 'consentAcceptedAt'])
+                && d.consentAcceptedAt == request.time));
+    }
+
+    function validPrivateUpdate(oldData, newData) {
+      return validPrivate(newData)
+        && newData.unitName == oldData.unitName
+        && newData.diff(oldData).affectedKeys()
+             .hasOnly(['contact', 'guardianName', 'termDeclared', 'consentVersion', 'consentAcceptedAt'])
+        && (!newData.diff(oldData).affectedKeys().hasAny(['consentVersion', 'consentAcceptedAt'])
+            || (newData.keys().hasAll(['consentVersion', 'consentAcceptedAt'])
+                && newData.consentAcceptedAt == request.time));
     }
 
     match /athletePrivate/{studentId} {
@@ -189,14 +238,80 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && validPrivate(request.resource.data);
+        && validPrivateCreate(request.resource.data);
 
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
-        && validPrivate(request.resource.data);
+        && validPrivateUpdate(resource.data, request.resource.data);
 
       allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+
+    // ---------------------------------------------------------------
+    // Projeção pública: somente campos autorizados do perfil aprovado.
+    // A origem permanece privada; a equipe publica no mesmo batch da aprovação.
+    // ---------------------------------------------------------------
+    function validPublicProfile(d) {
+      return d.keys().hasOnly([
+          'displayNameOrNickname', 'useAvatarInsteadOfPhoto', 'unitName', 'classGroup',
+          'trainingDuration', 'trainingStartDate', 'belt', 'stripes', 'playStyle',
+          'competitions', 'courses', 'initialGoal', 'motivationToStart',
+          'storyBeforeAcademy', 'mainChallenges', 'nextGoals', 'studentTestimonial',
+          'milestones', 'achievementsSummary'
+        ])
+        && d.keys().hasAll([
+          'displayNameOrNickname', 'useAvatarInsteadOfPhoto', 'unitName', 'classGroup',
+          'trainingDuration', 'trainingStartDate', 'belt', 'stripes', 'playStyle',
+          'competitions', 'courses', 'initialGoal', 'motivationToStart',
+          'storyBeforeAcademy', 'mainChallenges', 'nextGoals', 'studentTestimonial',
+          'milestones', 'achievementsSummary'
+        ]);
+    }
+
+    function publicProfileMatchesSource(studentId) {
+      let source = getAfter(/databases/$(database)/documents/students/$(studentId)).data;
+      return request.resource.data.displayNameOrNickname == source.displayNameOrNickname
+        && request.resource.data.useAvatarInsteadOfPhoto == source.useAvatarInsteadOfPhoto
+        && request.resource.data.unitName == source.unitName
+        && request.resource.data.classGroup == source.classGroup
+        && request.resource.data.trainingDuration == source.trainingDuration
+        && request.resource.data.trainingStartDate == source.trainingStartDate
+        && request.resource.data.belt == source.belt
+        && request.resource.data.stripes == source.get('stripes', 0)
+        && request.resource.data.playStyle == source.get('playStyle', '')
+        && request.resource.data.competitions == source.get('competitions', [])
+        && request.resource.data.courses == source.get('courses', [])
+        && request.resource.data.initialGoal == source.initialGoal
+        && request.resource.data.motivationToStart == source.motivationToStart
+        && request.resource.data.storyBeforeAcademy == source.storyBeforeAcademy
+        && request.resource.data.mainChallenges == source.mainChallenges
+        && request.resource.data.nextGoals == source.nextGoals
+        && request.resource.data.studentTestimonial == source.studentTestimonial
+        && request.resource.data.milestones == source.milestones
+        && request.resource.data.achievementsSummary == source.achievementsSummary;
+    }
+
+    match /studentsPublic/{studentId} {
+      allow read: if true;
+
+      allow create, update: if existsAfter(/databases/$(database)/documents/students/$(studentId))
+        && getAfter(/databases/$(database)/documents/students/$(studentId)).data.moderationStatus == 'aprovado'
+        && getAfter(/databases/$(database)/documents/students/$(studentId)).data.lgpdConsentAccepted == true
+        && validAthleteContent(getAfter(/databases/$(database)/documents/students/$(studentId)).data)
+        && hasConsent(studentId)
+        && (isAdmin() || isUnitProfessor(getAfter(/databases/$(database)/documents/students/$(studentId)).data.unitName))
+        && validPublicProfile(request.resource.data)
+        && publicProfileMatchesSource(studentId);
+
+      allow delete: if signedIn()
+        && exists(/databases/$(database)/documents/students/$(studentId))
+        && (get(/databases/$(database)/documents/students/$(studentId)).data.ownerUid == request.auth.uid
+            || isAdmin()
+            || isUnitProfessor(get(/databases/$(database)/documents/students/$(studentId)).data.unitName))
+        && (!existsAfter(/databases/$(database)/documents/students/$(studentId))
+            || getAfter(/databases/$(database)/documents/students/$(studentId)).data.moderationStatus != 'aprovado');
     }
 
     // ---------------------------------------------------------------
@@ -253,7 +368,8 @@ service cloud.firestore {
         && request.resource.data.get('submittedByUid', null)
             == (signedIn() ? request.auth.uid : null);
 
-      allow read: if isAdmin() || isProfessor();
+      // Professor só acessa pedidos da unidade vinculada ao próprio usuário.
+      allow read: if isAdmin() || isUnitProfessor(resource.data.unit);
       allow update, delete: if isAdmin();
     }
 
@@ -277,7 +393,15 @@ service cloud.firestore {
         && request.resource.data.get('requesterUid', null)
             == (signedIn() ? request.auth.uid : null);
 
-      allow read: if isAdmin() || isProfessor();
+      // O pedido aponta para o atleta; a unidade é conferida no documento de origem.
+      // Se o atleta não existir mais, somente o ADM poderá consultar o pedido.
+      allow read: if isAdmin() || (
+        isProfessor()
+        && exists(/databases/$(database)/documents/students/$(resource.data.studentId))
+        && isUnitProfessor(
+          get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.unitName
+        )
+      );
       allow update, delete: if isAdmin();
     }
   }

@@ -2,21 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import {
   addDoc,
   collection,
-  deleteDoc,
-  doc,
   onSnapshot,
-  query,
   serverTimestamp,
-  updateDoc,
-  where,
 } from "firebase/firestore";
 import { getDb, isFirebaseConfigured } from "./firebase";
 import type { UserProfile } from "./authContext";
 import type { StudentProfile } from "../types/aluno";
 import { INITIAL_STUDENTS } from "../data/mockAlunos";
 
-/** "firestore" = dados reais; "mock" = fallback local (sem .env ou coleção vazia). */
-export type StudentsSource = "firestore" | "mock";
+/** Origem dos dados exibidos na vitrine. Erro não aciona fallback para mocks. */
+export type StudentsSource = "firestore" | "mock" | "error";
 
 export interface TrialRequest {
   name: string;
@@ -38,19 +33,31 @@ export interface PrivacyRequest {
   requesterUid?: string;
 }
 
-const COLLECTION = "students";
+const COLLECTION = "studentsPublic";
 
 function isModerator(profile: UserProfile | null): boolean {
   return profile?.role === "professor" || profile?.role === "admin";
 }
 
 function toStudent(id: string, data: Record<string, unknown>): StudentProfile {
-  return { ...(data as Omit<StudentProfile, "id">), id };
+  // Estes campos são apenas marcadores locais exigidos pela interface antiga.
+  // Não são armazenados na projeção pública nem revelam os controles internos.
+  return {
+    ...(data as Omit<StudentProfile, "id">),
+    id,
+    isMinor: false,
+    lgpdConsentAccepted: true,
+    moderationStatus: "aprovado",
+  };
 }
 
 export function useStudents(profile: UserProfile | null) {
-  const [students, setStudents] = useState<StudentProfile[]>(INITIAL_STUDENTS);
-  const [source, setSource] = useState<StudentsSource>("mock");
+  const [students, setStudents] = useState<StudentProfile[]>(
+    isFirebaseConfigured ? [] : INITIAL_STUDENTS
+  );
+  const [source, setSource] = useState<StudentsSource>(
+    isFirebaseConfigured ? "firestore" : "mock"
+  );
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -61,39 +68,27 @@ export function useStudents(profile: UserProfile | null) {
     if (!isFirebaseConfigured) return; // sem .env: permanece no modo demonstração
 
     const db = getDb();
-    // A vitrine mostra a todos (inclusive à equipe) só perfis aprovados e com consentimento.
-    // A fila de revisão da equipe é carregada à parte (veja lib/athletes.ts).
-    const q = query(
-      collection(db, COLLECTION),
-      where("moderationStatus", "==", "aprovado"),
-      where("lgpdConsentAccepted", "==", true)
-    );
-
+    // A vitrine consulta exclusivamente a projeção com campos permitidos.
+    // A coleção students permanece privada e é usada apenas na área autenticada.
     const unsubscribe = onSnapshot(
-      q,
+      collection(db, COLLECTION),
       (snapshot) => {
-        if (snapshot.empty) {
-          // Coleção ainda não populada: mantém os dados de demonstração locais.
-          setSource("mock");
-          // Aviso técnico só para a equipe; o público vê os exemplos com o aviso do rodapé.
-          setNotice(
-            moderator
-              ? "Ainda não há atletas cadastrados no banco de dados. Os perfis exibidos são exemplos fictícios."
-              : null
-          );
-        } else {
-          setStudents(snapshot.docs.map((item) => toStudent(item.id, item.data())));
-          setSource("firestore");
-          setNotice(null);
-        }
+        setStudents(snapshot.docs.map((item) => toStudent(item.id, item.data())));
+        setSource("firestore");
+        setNotice(
+          snapshot.empty && moderator
+            ? "Ainda não há perfis aprovados para exibir."
+            : null
+        );
         setLoading(false);
       },
       (error) => {
-        console.warn("Firestore indisponível, usando dados locais:", error);
-        setSource("mock");
+        console.warn("Firestore indisponível; a vitrine não exibirá dados locais:", error);
+        setStudents([]);
+        setSource("error");
         setNotice(
           moderator
-            ? "Não foi possível ler o Firestore (verifique as regras e o banco de dados). Exibindo dados locais de demonstração."
+            ? "Não foi possível carregar a vitrine pública. Verifique a conexão e as regras do Firestore."
             : null
         );
         setLoading(false);
@@ -103,37 +98,24 @@ export function useStudents(profile: UserProfile | null) {
     return unsubscribe;
   }, [moderator, uid]);
 
-  const persistPatch = useCallback(
-    (studentId: string, patch: Partial<StudentProfile>) => {
-      if (!isFirebaseConfigured || source !== "firestore") return;
-      updateDoc(doc(getDb(), COLLECTION, studentId), patch).catch((error) => {
-        console.warn("Falha ao gravar no Firestore:", error);
-        setNotice("Falha ao salvar no Firestore. Verifique as regras de acesso.");
-      });
-    },
-    [source]
-  );
-
   const patchStudent = useCallback(
     (studentId: string, patch: Partial<StudentProfile>) => {
+      // No modo demonstração, a alteração existe somente neste navegador.
+      if (isFirebaseConfigured) return;
       setStudents((prev) =>
         prev.map((item) => (item.id === studentId ? { ...item, ...patch } : item))
       );
-      persistPatch(studentId, patch);
     },
-    [persistPatch]
+    []
   );
 
   const removeStudent = useCallback(
     (studentId: string) => {
+      // A exclusão real deve remover origem, dados privados e projeção no mesmo batch.
+      if (isFirebaseConfigured) return;
       setStudents((prev) => prev.filter((item) => item.id !== studentId));
-      if (!isFirebaseConfigured || source !== "firestore") return;
-      deleteDoc(doc(getDb(), COLLECTION, studentId)).catch((error) => {
-        console.warn("Falha ao excluir no Firestore:", error);
-        setNotice("Falha ao excluir o registro no Firestore.");
-      });
     },
-    [source]
+    []
   );
 
   const createTrialRequest = useCallback(
