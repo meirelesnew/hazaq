@@ -132,7 +132,7 @@ service cloud.firestore {
       return signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && (request.resource.data.lgpdConsentAccepted != true || hasConsentAfter(studentId))
-        && request.resource.data.keys().hasOnly(['ownerUid', 'isMinor'].concat(ownerEditableKeys()))
+        && request.resource.data.keys().hasOnly(['ownerUid', 'isMinor', 'unitName'].concat(ownerEditableKeys()))
         && request.resource.data.keys().hasAll(['ownerUid', 'isMinor', 'displayNameOrNickname',
              'useAvatarInsteadOfPhoto', 'unitName', 'classGroup', 'belt', 'trainingStartDate',
              'trainingDuration', 'initialGoal', 'motivationToStart', 'storyBeforeAcademy',
