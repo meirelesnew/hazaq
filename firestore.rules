@@ -299,6 +299,8 @@ service cloud.firestore {
       allow create, update: if existsAfter(/databases/$(database)/documents/students/$(studentId))
         && getAfter(/databases/$(database)/documents/students/$(studentId)).data.moderationStatus == 'aprovado'
         && getAfter(/databases/$(database)/documents/students/$(studentId)).data.lgpdConsentAccepted == true
+        && validAthleteContent(getAfter(/databases/$(database)/documents/students/$(studentId)).data)
+        && hasConsent(studentId)
         && (isAdmin() || isUnitProfessor(getAfter(/databases/$(database)/documents/students/$(studentId)).data.unitName))
         && validPublicProfile(request.resource.data)
         && publicProfileMatchesSource(studentId);
