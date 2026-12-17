@@ -279,10 +279,10 @@ service cloud.firestore {
         && request.resource.data.trainingDuration == source.trainingDuration
         && request.resource.data.trainingStartDate == source.trainingStartDate
         && request.resource.data.belt == source.belt
-        && request.resource.data.stripes == source.stripes
-        && request.resource.data.playStyle == source.playStyle
-        && request.resource.data.competitions == source.competitions
-        && request.resource.data.courses == source.courses
+        && request.resource.data.stripes == source.get('stripes', 0)
+        && request.resource.data.playStyle == source.get('playStyle', '')
+        && request.resource.data.competitions == source.get('competitions', [])
+        && request.resource.data.courses == source.get('courses', [])
         && request.resource.data.initialGoal == source.initialGoal
         && request.resource.data.motivationToStart == source.motivationToStart
         && request.resource.data.storyBeforeAcademy == source.storyBeforeAcademy
