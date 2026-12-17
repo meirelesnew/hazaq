@@ -12,6 +12,7 @@ import {
   getDoc,
   setDoc,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-hazaq';
@@ -222,6 +223,84 @@ test('visitante lê a projeção pública sem campos internos', async () => {
   assert.equal(snapshot.data().isMinor, undefined);
   assert.equal(snapshot.data().lgpdConsentAccepted, undefined);
   assert.equal(snapshot.data().moderationStatus, undefined);
+});
+
+
+test('professor da unidade aprova e publica somente a projeção permitida no mesmo batch', async () => {
+  const source = {
+    ownerUid: users.studentA.uid,
+    displayNameOrNickname: 'Atleta C',
+    useAvatarInsteadOfPhoto: true,
+    isMinor: false,
+    unitName: 'Campos Elíseos',
+    classGroup: 'Adulto',
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: '',
+    competitions: [],
+    courses: [],
+    trainingStartDate: '2025-01',
+    trainingDuration: '1 ano',
+    initialGoal: 'Aprender',
+    motivationToStart: 'Evoluir',
+    storyBeforeAcademy: 'História autorizada.',
+    mainChallenges: '',
+    nextGoals: 'Continuar treinando',
+    studentTestimonial: '',
+    milestones: [],
+    achievementsSummary: [],
+    beforeAfterAuthorized: false,
+    lgpdConsentAccepted: true,
+    moderationStatus: 'aguardando_aprovacao',
+  };
+  await seed('students/student-c', source);
+  await seed('athletePrivate/student-c', {
+    ownerUid: users.studentA.uid,
+    unitName: 'Campos Elíseos',
+    contact: '21999990006',
+    termDeclared: false,
+    consentVersion: '2026-12-02-v1',
+    consentAcceptedAt: new Date(),
+  });
+
+  const db = signedIn(users.professorA);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'students/student-c'), {
+    moderationStatus: 'aprovado',
+    approvedBy: 'Professor de teste',
+    reviewNote: '',
+    termVerified: false,
+    guardianApprovalStatus: 'aprovado',
+    belt: 'Branca',
+    stripes: 0,
+  });
+  batch.set(doc(db, 'studentsPublic/student-c'), {
+    displayNameOrNickname: source.displayNameOrNickname,
+    useAvatarInsteadOfPhoto: source.useAvatarInsteadOfPhoto,
+    unitName: source.unitName,
+    classGroup: source.classGroup,
+    trainingDuration: source.trainingDuration,
+    trainingStartDate: source.trainingStartDate,
+    belt: 'Branca',
+    stripes: 0,
+    playStyle: source.playStyle,
+    competitions: source.competitions,
+    courses: source.courses,
+    initialGoal: source.initialGoal,
+    motivationToStart: source.motivationToStart,
+    storyBeforeAcademy: source.storyBeforeAcademy,
+    mainChallenges: source.mainChallenges,
+    nextGoals: source.nextGoals,
+    studentTestimonial: source.studentTestimonial,
+    milestones: source.milestones,
+    achievementsSummary: source.achievementsSummary,
+  });
+
+  await assertSucceeds(batch.commit());
+  const published = await assertSucceeds(getDoc(doc(db, 'studentsPublic/student-c')));
+  assert.equal(published.data().displayNameOrNickname, 'Atleta C');
+  assert.equal(published.data().ownerUid, undefined);
+  assert.equal(published.data().contact, undefined);
 });
 
 test('aluno não pode criar ou alterar a projeção pública', async () => {
