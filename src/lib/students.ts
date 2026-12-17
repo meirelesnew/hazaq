@@ -96,22 +96,15 @@ export function useStudents(profile: UserProfile | null) {
     return unsubscribe;
   }, [moderator, uid]);
 
-  const persistPatch = useCallback(
-    (studentId: string, patch: Partial<StudentProfile>) => {
-      // A coleção pública é somente leitura; alterações reais passam pelo fluxo de atletas.
-      if (isFirebaseConfigured) return;
-    },
-    [source]
-  );
-
   const patchStudent = useCallback(
     (studentId: string, patch: Partial<StudentProfile>) => {
+      // No modo demonstração, a alteração existe somente neste navegador.
+      if (isFirebaseConfigured) return;
       setStudents((prev) =>
         prev.map((item) => (item.id === studentId ? { ...item, ...patch } : item))
       );
-      persistPatch(studentId, patch);
     },
-    [persistPatch]
+    []
   );
 
   const removeStudent = useCallback(
@@ -120,7 +113,7 @@ export function useStudents(profile: UserProfile | null) {
       // A exclusão real deve remover origem, dados privados e projeção no mesmo batch.
       if (isFirebaseConfigured) return;
     },
-    [source]
+    []
   );
 
   const createTrialRequest = useCallback(
