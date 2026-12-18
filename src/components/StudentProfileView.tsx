@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Placement, StudentProfile, TimelineMilestone } from "../types/aluno";
 import { Avatar } from "./Avatar";
+import { PhotoGallery } from "./PhotoGallery";
 import { BeltBadge } from "./BeltBadge";
 import { trainingLabel } from "../lib/training";
 import { beltShort } from "../lib/belts";
@@ -150,6 +151,8 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             )}
           </dl>
         </section>
+
+        <PhotoGallery studentId={student.id} />
 
         {(student.belt || graduations.length > 0) && (
           <section className="cv__section" aria-labelledby="cv-graduacoes">
