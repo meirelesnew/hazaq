@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrícula | Oficina da Luta</title>
+<meta name="description" content="Formulário de matrícula da Oficina da Luta: Jiu-Jitsu, Grappling e Muay Thai.">
+<meta name="theme-color" content="#ffffff">
+<style>
+  :root {
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #dcd9d4;
+    --red: #b3201f;
+    --red-dark: #8f1918;
+    --gold: #c9a227;
+    --ok: #1f7a3d;
+    --err: #b3201f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { text-align: center; padding: 24px 0 8px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+  .back { display: inline-block; margin-bottom: 8px; color: var(--muted); font-size: .9rem; text-decoration: none; }
+  .back:hover { color: var(--red); }
+
+  fieldset {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 18px 8px;
+    margin: 20px 0;
+  }
+  legend { font-weight: 700; font-size: 1.05rem; padding: 0 8px; border-left: 4px solid var(--red); }
+  .row { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+  @media (min-width: 600px) { .row.two { grid-template-columns: 1fr 1fr; } }
+  .field { margin-bottom: 16px; }
+  label, .label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
+  input[type=text], input[type=tel], input[type=date], textarea, select {
+    width: 100%;
+    font: inherit;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus, select:focus, button:focus-visible {
+    outline: 3px solid rgba(201,162,39,.55);
+    outline-offset: 1px;
+    border-color: var(--gold);
+  }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+  .choice {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    margin: 0;
+    background: #fff;
+  }
+  .choice:has(input:checked) { border-color: var(--red); background: #fdf1f0; }
+  .choice input { accent-color: var(--red); width: 18px; height: 18px; margin: 0; }
+  .cond { display: none; margin-top: 10px; }
+  .cond.show { display: block; }
+  .invalid { border-color: var(--err) !important; }
+  .error { color: var(--err); font-size: .85rem; margin-top: 4px; display: none; }
+  .error.show { display: block; }
+
+  .terms {
+    max-height: 260px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 16px; background: var(--bg);
+    font-size: .9rem; margin-bottom: 16px;
+  }
+  .terms ol { margin: 0; padding-left: 20px; }
+  .terms li { margin-bottom: 8px; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin-bottom: 12px; }
+  .consent input { accent-color: var(--red); width: 20px; height: 20px; margin-top: 2px; flex: none; }
+
+  .notice { font-size: .85rem; color: var(--muted); margin: 8px 0 20px; }
+  button.submit {
+    width: 100%;
+    font: inherit; font-weight: 700; font-size: 1.05rem;
+    padding: 16px;
+    background: var(--red); color: #fff;
+    border: 0; border-radius: 10px; cursor: pointer;
+  }
+  button.submit:hover { background: var(--red-dark); }
+  button.submit:disabled { opacity: .6; cursor: wait; }
+  .status { margin-top: 16px; padding: 14px; border-radius: 8px; display: none; font-weight: 500; }
+  .status.show { display: block; }
+  .status.ok { background: #eaf6ee; color: var(--ok); border: 1px solid #b9dfc6; }
+  .status.fail { background: #fdf1f0; color: var(--err); border: 1px solid #efc3c1; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="./">← Voltar ao site</a>
+    <h1>Matrícula – Oficina da Luta</h1>
+    <p>Preencha os dados abaixo. A academia recebe a sua inscrição por email e entra em contato.</p>
+  </header>
+
+  <form id="form" novalidate autocomplete="on">
+    <div class="hp" aria-hidden="true">
+      <label>Não preencha este campo <input type="text" name="_honey" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <fieldset>
+      <legend>Modalidades</legend>
+      <div class="field">
+        <div class="choices" id="modalidades">
+          <label class="choice"><input type="checkbox" name="mod" value="Jiu-Jitsu"> Jiu-Jitsu</label>
+          <label class="choice"><input type="checkbox" name="mod" value="Grappling"> Grappling</label>
+          <label class="choice"><input type="checkbox" name="mod" value="Muay Thai"> Muay Thai</label>
+          <label class="choice"><input type="checkbox" name="mod" value="Todas as modalidades"> Todas as modalidades</label>
+        </div>
+        <div class="error" data-for="modalidades">Escolha ao menos uma modalidade.</div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Dados do aluno</legend>
+      <div class="field">
+        <label for="nome">Nome completo</label>
+        <input type="text" id="nome" autocomplete="name" required>
+        <div class="error" data-for="nome">Informe o nome completo.</div>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="nasc">Data de nascimento</label>
+          <input type="date" id="nasc" required>
+          <div class="error" data-for="nasc">Informe uma data de nascimento válida.</div>
+        </div>
+        <div class="field">
+          <label for="idade">Idade</label>
+          <input type="text" id="idade" readonly placeholder="Calculada pela data" aria-live="polite">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">Sexo</div>
+        <div class="choices" id="sexo">
+          <label class="choice"><input type="radio" name="sexo" value="Masculino"> Masculino</label>
+          <label class="choice"><input type="radio" name="sexo" value="Feminino"> Feminino</label>
+        </div>
+        <div class="error" data-for="sexo">Selecione uma opção.</div>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="cpf">CPF do aluno <span class="hint">(opcional para menores)</span></label>
+          <input type="text" id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+          <div class="error" data-for="cpf">CPF inválido.</div>
+        </div>
+        <div class="field">
+          <label for="tel">Telefone / WhatsApp</label>
+          <input type="tel" id="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="(21) 90000-0000" required>
+          <div class="error" data-for="tel">Informe um telefone com DDD.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Saúde e necessidades específicas</legend>
+
+      <div class="field">
+        <div class="label">Possui algum problema de saúde?</div>
+        <div class="choices" id="saude">
+          <label class="choice"><input type="radio" name="saude" value="Sim" data-toggle="saude-qual"> Sim</label>
+          <label class="choice"><input type="radio" name="saude" value="Não" data-toggle="saude-qual"> Não</label>
+        </div>
+        <div class="error" data-for="saude">Selecione uma opção.</div>
+        <div class="cond" id="saude-qual"><label for="saude-txt">Qual?</label><input type="text" id="saude-txt"></div>
+      </div>
+
+      <div class="field">
+        <div class="label">O aluno possui diagnóstico, laudo ou condição importante de informar à equipe para segurança, adaptação e acompanhamento nas aulas?</div>
+        <div class="choices" id="diag">
+          <label class="choice"><input type="radio" name="diag" value="Sim" data-toggle="diag-qual"> Sim</label>
+          <label class="choice"><input type="radio" name="diag" value="Não" data-toggle="diag-qual"> Não</label>
+        </div>
+        <div class="error" data-for="diag">Selecione uma opção.</div>
+        <div class="cond" id="diag-qual"><label for="diag-txt">Qual(is)?</label><input type="text" id="diag-txt"></div>
+      </div>
+
+      <div class="field">
+        <div class="label">Possui necessidade específica de acompanhamento ou adaptação durante as aulas?</div>
+        <div class="choices" id="adapt">
+          <label class="choice"><input type="radio" name="adapt" value="Sim" data-toggle="adapt-qual"> Sim</label>
+          <label class="choice"><input type="radio" name="adapt" value="Não" data-toggle="adapt-qual"> Não</label>
+        </div>
+        <div class="error" data-for="adapt">Selecione uma opção.</div>
+        <div class="cond" id="adapt-qual"><label for="adapt-txt">Descreva</label><input type="text" id="adapt-txt"></div>
+      </div>
+
+      <div class="field">
+        <div class="label">Faz uso contínuo de medicamento?</div>
+        <div class="choices" id="med">
+          <label class="choice"><input type="radio" name="med" value="Sim" data-toggle="med-qual"> Sim</label>
+          <label class="choice"><input type="radio" name="med" value="Não" data-toggle="med-qual"> Não</label>
+        </div>
+        <div class="error" data-for="med">Selecione uma opção.</div>
+        <div class="cond" id="med-qual"><label for="med-txt">Qual(is)?</label><input type="text" id="med-txt"></div>
+      </div>
+
+      <div class="field">
+        <label for="orient">Há alguma orientação médica, terapêutica ou pedagógica importante para os professores? <span class="hint">(opcional)</span></label>
+        <textarea id="orient"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Dados do responsável <span class="hint" id="resp-hint">(obrigatório para menores de 18 anos)</span></legend>
+      <div class="field">
+        <label for="rnome">Nome</label>
+        <input type="text" id="rnome" autocomplete="off">
+        <div class="error" data-for="rnome">Informe o nome do responsável.</div>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="rcpf">CPF</label>
+          <input type="text" id="rcpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+          <div class="error" data-for="rcpf">CPF inválido.</div>
+        </div>
+        <div class="field">
+          <label for="rtel">Telefone / WhatsApp</label>
+          <input type="tel" id="rtel" inputmode="tel" maxlength="15" placeholder="(21) 90000-0000">
+          <div class="error" data-for="rtel">Informe um telefone com DDD.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="rpar">Grau de parentesco</label>
+        <input type="text" id="rpar" placeholder="Ex.: mãe, pai, avó">
+        <div class="error" data-for="rpar">Informe o grau de parentesco.</div>
+      </div>
+      <div class="field">
+        <label for="rend">Endereço completo</label>
+        <input type="text" id="rend" autocomplete="street-address">
+        <div class="error" data-for="rend">Informe o endereço completo.</div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Informações da matrícula</legend>
+      <div class="row two">
+        <div class="field">
+          <label for="horario">Horário da aula</label>
+          <input type="text" id="horario" placeholder="Ex.: 19h" required>
+          <div class="error" data-for="horario">Informe o horário desejado.</div>
+        </div>
+        <div class="field">
+          <label for="turno">Turno</label>
+          <select id="turno" required>
+            <option value="">Selecione</option>
+            <option>Manhã</option>
+            <option>Tarde</option>
+            <option>Noite</option>
+            <option>Todos os horários</option>
+          </select>
+          <div class="error" data-for="turno">Selecione o turno.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Termo de responsabilidade e autorização</legend>
+      <div class="terms" tabindex="0" aria-label="Termo de responsabilidade">
+        <ol>
+          <li>Estou ciente de que a prática de artes marciais como Jiu-Jitsu, Muay Thai, Boxe, Judô e outras envolve esforço físico intenso, contato corporal direto e riscos inerentes à atividade, como entorses, contusões, quedas e demais lesões.</li>
+          <li>Autorizo a participação do(a) aluno(a) nas aulas e atividades realizadas pela academia, assumindo total responsabilidade por quaisquer ocorrências durante as práticas, isentando a academia, seus professores, funcionários e organizadores de qualquer responsabilidade civil ou criminal decorrente de acidentes, lesões ou intercorrências.</li>
+          <li>Declaro que o aluno(a) encontra-se em plenas condições físicas e mentais para a prática esportiva, e que qualquer restrição médica deverá ser comunicada à equipe da academia com antecedência, acompanhada de laudo médico.</li>
+          <li>Autorizo, caso necessário, que a equipe da academia adote medidas emergenciais de primeiros socorros e/ou encaminhe o aluno(a) ao serviço médico mais próximo, isentando-os de quaisquer responsabilidades adicionais sobre atendimento posterior.</li>
+          <li>Comprometo-me a respeitar e fazer com que o aluno(a) respeite todas as normas e condutas da academia, incluindo uso adequado do uniforme, respeito aos professores, colegas, pontualidade e zelo pelo ambiente e equipamentos.</li>
+          <li>Caso o aluno(a) cause danos a equipamentos ou estrutura da academia por mau uso, comprometo-me a arcar com os custos de reparo ou substituição.</li>
+          <li>Estou ciente de que, em caso de cancelamento da matrícula, devo informar com antecedência, e que valores pagos não serão reembolsados.</li>
+          <li>Reconheço que a academia pode suspender aulas em feriados, eventos especiais ou situações de força maior, e que isso não gera obrigatoriedade de reposição ou compensação financeira.</li>
+          <li>Estou ciente de que as mensalidades deverão ser pagas até a data de vencimento acordada e que a academia poderá reajustar os valores conforme necessidade, mediante aviso prévio.</li>
+        </ol>
+      </div>
+
+      <label class="consent">
+        <input type="checkbox" id="aceite">
+        <span>Li e concordo com todos os termos acima. Declaro que sou o responsável legal pelo aluno (ou o próprio aluno, se maior de idade).</span>
+      </label>
+      <div class="error" data-for="aceite" style="margin:-4px 0 12px">É necessário aceitar o termo para enviar.</div>
+
+      <label class="consent">
+        <input type="checkbox" id="imagem">
+        <span>Autorizo o uso da imagem do aluno(a) em fotos e vídeos feitos durante as atividades, para divulgação institucional, redes sociais e material promocional. <span class="hint">(opcional)</span></span>
+      </label>
+    </fieldset>
+
+    <p class="notice">Os dados deste formulário, incluindo informações de saúde, são usados somente para a matrícula e o acompanhamento do aluno na Oficina da Luta, conforme a LGPD. Eles são enviados por email à academia.</p>
+
+    <button type="submit" class="submit" id="btn">Enviar matrícula</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var EMAIL = "academiaoficinadaluta@gmail.com";
+  var ENDPOINT = "https://formsubmit.co/ajax/" + EMAIL;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("form");
+
+  // ---------- Máscaras ----------
+  function maskCPF(v) {
+    v = v.replace(/\D/g, "").slice(0, 11);
+    return v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  }
+  function maskTel(v) {
+    v = v.replace(/\D/g, "").slice(0, 11);
+    if (v.length <= 2) return v.length ? "(" + v : "";
+    if (v.length <= 6) return "(" + v.slice(0, 2) + ") " + v.slice(2);
+    if (v.length <= 10) return "(" + v.slice(0, 2) + ") " + v.slice(2, 6) + "-" + v.slice(6);
+    return "(" + v.slice(0, 2) + ") " + v.slice(2, 7) + "-" + v.slice(7);
+  }
+  [["cpf", maskCPF], ["rcpf", maskCPF], ["tel", maskTel], ["rtel", maskTel]].forEach(function (p) {
+    $(p[0]).addEventListener("input", function (e) { e.target.value = p[1](e.target.value); });
+  });
+
+  // ---------- Validações ----------
+  function validCPF(cpf) {
+    cpf = cpf.replace(/\D/g, "");
+    if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+    for (var t = 9; t < 11; t++) {
+      var s = 0;
+      for (var i = 0; i < t; i++) s += parseInt(cpf[i], 10) * (t + 1 - i);
+      var d = ((s * 10) % 11) % 10;
+      if (d !== parseInt(cpf[t], 10)) return false;
+    }
+    return true;
+  }
+  function validTel(t) { var n = t.replace(/\D/g, ""); return n.length === 10 || n.length === 11; }
+
+  function calcAge(iso) {
+    if (!iso) return null;
+    var b = new Date(iso + "T00:00:00");
+    var now = new Date();
+    if (isNaN(b) || b > now) return null;
+    var age = now.getFullYear() - b.getFullYear();
+    var m = now.getMonth() - b.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+    return age;
+  }
+
+  var age = null;
+  function isMinor() { return age !== null && age < 18; }
+
+  $("nasc").max = new Date().toISOString().slice(0, 10);
+  $("nasc").addEventListener("change", function () {
+    age = calcAge($("nasc").value);
+    $("idade").value = age === null ? "" : age + " anos";
+    $("resp-hint").textContent = isMinor() ? "(obrigatório: aluno menor de 18 anos)" : "(opcional para maiores de 18 anos)";
+  });
+
+  // ---------- Campos condicionais (Sim/Não) ----------
+  document.querySelectorAll("input[data-toggle]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = $(r.getAttribute("data-toggle"));
+      var show = r.value === "Sim";
+      box.classList.toggle("show", show);
+      if (!show) box.querySelector("input").value = "";
+    });
+  });
+
+  // ---------- Helpers de erro ----------
+  function setError(key, on, el) {
+    var msg = document.querySelector('.error[data-for="' + key + '"]');
+    if (msg) msg.classList.toggle("show", on);
+    if (el) el.classList.toggle("invalid", on);
+  }
+  function radioVal(name) {
+    var c = document.querySelector('input[name="' + name + '"]:checked');
+    return c ? c.value : "";
+  }
+
+  function validate() {
+    var firstBad = null;
+    function mark(bad, key, el, focusEl) {
+      setError(key, bad, el);
+      if (bad && !firstBad) firstBad = focusEl || el || $(key);
+      return !bad;
+    }
+
+    var mods = document.querySelectorAll('input[name="mod"]:checked').length;
+    mark(mods === 0, "modalidades", null, document.querySelector('input[name="mod"]'));
+    mark(!$("nome").value.trim() || $("nome").value.trim().split(/\s+/).length < 2, "nome", $("nome"));
+    mark(age === null, "nasc", $("nasc"));
+    mark(!radioVal("sexo"), "sexo", null, document.querySelector('input[name="sexo"]'));
+
+    var cpf = $("cpf").value.trim();
+    var cpfRequired = age !== null && age >= 18;
+    mark((cpfRequired && !cpf) || (cpf && !validCPF(cpf)), "cpf", $("cpf"));
+    mark(!validTel($("tel").value), "tel", $("tel"));
+
+    ["saude", "diag", "adapt", "med"].forEach(function (n) {
+      mark(!radioVal(n), n, null, document.querySelector('input[name="' + n + '"]'));
+    });
+
+    var minor = isMinor();
+    var rn = $("rnome").value.trim(), rc = $("rcpf").value.trim(), rt = $("rtel").value.trim();
+    var rp = $("rpar").value.trim(), re = $("rend").value.trim();
+    var anyResp = rn || rc || rt || rp || re;
+    var needResp = minor || anyResp;
+    mark(needResp && !rn, "rnome", $("rnome"));
+    mark(needResp && !validCPF(rc), "rcpf", $("rcpf"));
+    mark(needResp && !validTel(rt), "rtel", $("rtel"));
+    mark(needResp && !rp, "rpar", $("rpar"));
+    mark(needResp && !re, "rend", $("rend"));
+
+    mark(!$("horario").value.trim(), "horario", $("horario"));
+    mark(!$("turno").value, "turno", $("turno"));
+    mark(!$("aceite").checked, "aceite", null, $("aceite"));
+
+    if (firstBad) { firstBad.focus(); firstBad.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    return !firstBad;
+  }
+
+  // ---------- Envio ----------
+  function showStatus(type, text) {
+    var s = $("status");
+    s.className = "status show " + type;
+    s.textContent = text;
+    s.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function yesTxt(name, txtId) {
+    var v = radioVal(name);
+    var t = $(txtId).value.trim();
+    return v === "Sim" ? "Sim. " + (t || "(não detalhou)") : "Não";
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!validate()) return;
+
+    var btn = $("btn");
+    btn.disabled = true;
+    btn.textContent = "Enviando...";
+
+    var mods = Array.prototype.map.call(document.querySelectorAll('input[name="mod"]:checked'), function (c) { return c.value; }).join(", ");
+    var minor = isMinor();
+    var assinante = $("rnome").value.trim() || $("nome").value.trim();
+
+    var payload = {
+      "_subject": "Nova matrícula – " + $("nome").value.trim(),
+      "_template": "table",
+      "_captcha": "false",
+      "_honey": form.elements["_honey"].value,
+      "Modalidades": mods,
+      "Nome do aluno": $("nome").value.trim(),
+      "Data de nascimento": $("nasc").value.split("-").reverse().join("/"),
+      "Idade": age + " anos" + (minor ? " (menor de idade)" : ""),
+      "Sexo": radioVal("sexo"),
+      "CPF do aluno": $("cpf").value.trim() || "Não informado",
+      "Telefone / WhatsApp do aluno": $("tel").value.trim(),
+      "Problema de saúde": yesTxt("saude", "saude-txt"),
+      "Diagnóstico / laudo / condição": yesTxt("diag", "diag-txt"),
+      "Necessidade específica de adaptação": yesTxt("adapt", "adapt-txt"),
+      "Uso contínuo de medicamento": yesTxt("med", "med-txt"),
+      "Orientação médica / terapêutica / pedagógica": $("orient").value.trim() || "Nenhuma informada",
+      "Responsável – nome": $("rnome").value.trim() || "Não se aplica (aluno maior de idade)",
+      "Responsável – CPF": $("rcpf").value.trim() || "-",
+      "Responsável – telefone / WhatsApp": $("rtel").value.trim() || "-",
+      "Responsável – parentesco": $("rpar").value.trim() || "-",
+      "Responsável – endereço": $("rend").value.trim() || "-",
+      "Horário da aula": $("horario").value.trim(),
+      "Turno": $("turno").value,
+      "Termo de responsabilidade aceito por": assinante,
+      "Autoriza uso de imagem": $("imagem").checked ? "Sim" : "Não",
+      "Data do envio": new Date().toLocaleString("pt-BR")
+    };
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        var success = res.ok && (res.body.success === true || res.body.success === "true");
+        if (!success) throw new Error(res.body && res.body.message ? res.body.message : "Falha no envio");
+        form.reset();
+        age = null;
+        $("idade").value = "";
+        document.querySelectorAll(".cond").forEach(function (c) { c.classList.remove("show"); });
+        form.style.display = "none";
+        showStatus("ok", "Matrícula enviada! A Oficina da Luta recebeu seus dados e entrará em contato pelo telefone informado.");
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = "Enviar matrícula";
+        showStatus("fail", "Não foi possível enviar agora. Verifique sua conexão e tente de novo. Se o erro continuar, fale com a academia pelo WhatsApp.");
+      });
+  });
+
+  // Limpa erro ao corrigir
+  form.addEventListener("input", function (e) {
+    e.target.classList.remove("invalid");
+  });
+})();
+</script>
+</body>
+</html>
