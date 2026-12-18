@@ -8,10 +8,13 @@ interface HeaderProps {
 
 const OFICINA_LOGO = `${import.meta.env.BASE_URL}oficina-da-luta.png`;
 
-const NAV_ITEMS = [
+const MATRICULA_URL = `${import.meta.env.BASE_URL}matricula.html`;
+
+const NAV_ITEMS: { id: string; label: string; href?: string }[] = [
   { id: "home", label: "Início" },
   { id: "vitrine", label: "Atletas" },
   { id: "unidades", label: "Horários" },
+  { id: "matricula", label: "Matrícula", href: MATRICULA_URL },
   { id: "contato", label: "Contato" },
 ];
 
@@ -71,17 +74,28 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
           className={`nav${open ? " is-open" : ""}`}
           aria-label="Navegação principal"
         >
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="nav__link"
-              aria-current={activeId === item.id ? "page" : undefined}
-              onClick={() => go(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {NAV_ITEMS.map((item) =>
+            item.href ? (
+              <a
+                key={item.id}
+                className="nav__link"
+                href={item.href}
+                style={{ textDecoration: "none", display: "inline-block" }}
+              >
+                {item.label}
+              </a>
+            ) : (
+              <button
+                key={item.id}
+                type="button"
+                className="nav__link"
+                aria-current={activeId === item.id ? "page" : undefined}
+                onClick={() => go(item.id)}
+              >
+                {item.label}
+              </button>
+            )
+          )}
 
           <button
             type="button"
