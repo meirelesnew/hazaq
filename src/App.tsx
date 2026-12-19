@@ -28,7 +28,7 @@ import { athleteHash, parseAthleteHash } from "./lib/route";
 const BASE_PATH = import.meta.env.BASE_URL;
 
 const PAGE_TITLES: Record<string, string> = {
-  home: "Oficina da Luta + HAZÁQ | Jiu-Jitsu",
+  home: "Oficina da Luta + HAZÁQ | Jiu-Jitsu, Grappling e Muay Thai em Duque de Caxias",
   vitrine: "Atletas | Oficina da Luta + HAZÁQ",
   "perfil-aluno": "Currículo do atleta | Oficina da Luta + HAZÁQ",
   unidades: "Horários e unidades | Oficina da Luta + HAZÁQ",
