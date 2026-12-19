@@ -259,23 +259,16 @@
 
     <fieldset>
       <legend>Informações da matrícula</legend>
-      <div class="row two">
-        <div class="field">
-          <label for="horario">Horário da aula</label>
-          <input type="text" id="horario" placeholder="Ex.: 19h" required>
-          <div class="error" data-for="horario">Informe o horário desejado.</div>
-        </div>
-        <div class="field">
-          <label for="turno">Turno</label>
-          <select id="turno" required>
-            <option value="">Selecione</option>
-            <option>Manhã</option>
-            <option>Tarde</option>
-            <option>Noite</option>
-            <option>Todos os horários</option>
-          </select>
-          <div class="error" data-for="turno">Selecione o turno.</div>
-        </div>
+      <div class="field">
+        <label for="turno">Turno</label>
+        <select id="turno" required>
+          <option value="">Selecione</option>
+          <option>Manhã</option>
+          <option>Tarde</option>
+          <option>Noite</option>
+          <option>Todos os horários</option>
+        </select>
+        <div class="error" data-for="turno">Selecione o turno.</div>
       </div>
     </fieldset>
 
@@ -316,7 +309,7 @@
 
 <script>
 (function () {
-  var EMAIL = "meirelesnew@gmail.com";
+  var EMAIL = "academiaoficinadaluta@gmail.com";
   var ENDPOINT = "https://formsubmit.co/ajax/" + EMAIL;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -428,7 +421,6 @@
     mark(needResp && !rp, "rpar", $("rpar"));
     mark(needResp && !re, "rend", $("rend"));
 
-    mark(!$("horario").value.trim(), "horario", $("horario"));
     mark(!$("turno").value, "turno", $("turno"));
     mark(!$("aceite").checked, "aceite", null, $("aceite"));
 
@@ -524,7 +516,6 @@
       "Responsável – telefone / WhatsApp": $("rtel").value.trim() || "-",
       "Responsável – parentesco": $("rpar").value.trim() || "-",
       "Responsável – endereço": $("rend").value.trim() || "-",
-      "Horário da aula": $("horario").value.trim(),
       "Turno": $("turno").value,
       "Termo de responsabilidade aceito por": assinante,
       "Autoriza uso de imagem": $("imagem").checked ? "Sim" : "Não",
