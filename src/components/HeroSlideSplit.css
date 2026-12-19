@@ -1,0 +1,69 @@
+/* Slide com a foto inteira ao lado do texto (não escurece os rostos). */
+.slide.slide--split {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background: var(--ink);
+}
+
+.slide.slide--split .slide__body {
+  align-self: center;
+  padding: clamp(1.75rem, 4.5vw, 3.5rem);
+}
+
+.slide__photo {
+  grid-column: 2;
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  min-height: 100%;
+  background: var(--ink);
+}
+
+/* Fundo desfocado com a própria foto: a foto inteira aparece, sem cortar ninguém. */
+.slide__photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--photo) center / cover;
+  filter: blur(22px) brightness(0.55);
+  transform: scale(1.15);
+}
+
+.slide__photo img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Modo "cobrir": a foto preenche o quadro (recorta as bordas). */
+.slide__photo--cover::before {
+  display: none;
+}
+
+.slide__photo--cover img {
+  object-fit: cover;
+}
+
+@media (max-width: 760px) {
+  .slide.slide--split {
+    grid-template-columns: 1fr;
+  }
+
+  .slide__photo {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+
+  .slide.slide--split .slide__body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}

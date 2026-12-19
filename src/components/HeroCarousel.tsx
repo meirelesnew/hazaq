@@ -1,3 +1,4 @@
+import "./HeroSlideSplit.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { StudentProfile } from "../types/aluno";
 import type { DestaqueEvento } from "../types/destaque";
@@ -185,7 +186,8 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             }
 
             const item = slide.data;
-            const backgroundStyle = item.imageUrl
+            const isSplit = Boolean(item.imageUrl) && item.imageLayout === "lado";
+            const backgroundStyle = item.imageUrl && !isSplit
               ? {
                   backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.85), rgba(0,0,0,0.25)), url(${item.imageUrl})`,
                 }
@@ -194,7 +196,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             return (
               <div
                 key={slide.id}
-                className={`slide slide--${item.tipo}${item.imageUrl ? " slide--photo" : ""}`}
+                className={`slide slide--${item.tipo}${item.imageUrl ? " slide--photo" : ""}${isSplit ? " slide--split" : ""}`}
                 style={backgroundStyle}
                 role="group"
                 aria-roledescription="slide"
@@ -231,6 +233,20 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     {item.ctaLabel}
                   </button>
                 </div>
+                {isSplit && item.imageUrl && (
+                  <figure
+                    className={`slide__photo${item.imageFit === "cobrir" ? " slide__photo--cover" : ""}`}
+                    style={{ "--photo": `url(${item.imageUrl})` } as React.CSSProperties}
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.imageAlt ?? ""}
+                      loading="lazy"
+                      decoding="async"
+                      style={item.imagePosition ? { objectPosition: item.imagePosition } : undefined}
+                    />
+                  </figure>
+                )}
                 {!item.imageUrl && (
                   <div className="slide__portrait">
                     <div className={`disc ${item.tipo === "convite" ? "disc--ink" : "disc--soft"}`}>
