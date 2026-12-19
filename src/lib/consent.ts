@@ -18,3 +18,10 @@ export const PHOTO_CONSENT_ADULT =
 
 export const PHOTO_CONSENT_GUARDIAN =
   "Como responsável legal, autorizo a publicação da foto escolhida como foto de perfil do(a) menor neste site, depois da aprovação do professor. Confirmo que a foto mostra só o(a) atleta e que posso pedir a troca ou a remoção a qualquer momento.";
+
+/** Autorização das fotos de campeonato enviadas para a galeria do perfil. */
+export const GALLERY_CONSENT_ADULT =
+  "Autorizo a publicação das fotos que eu enviar neste perfil, depois da aprovação do professor. Posso trocar ou remover as fotos quando quiser.";
+
+export const GALLERY_CONSENT_GUARDIAN =
+  "Como responsável legal, autorizo a publicação das fotos que eu enviar neste perfil do(a) menor, depois da aprovação do professor. Confirmo que tenho a autorização de imagem de todas as pessoas que aparecem nelas e que posso pedir a troca ou a remoção a qualquer momento.";

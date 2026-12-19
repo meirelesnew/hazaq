@@ -1,0 +1,42 @@
+.athlete-photos {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.athlete-photos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.athlete-photos__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.athlete-photos__preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--mist);
+  color: var(--muted);
+  font-size: 0.9rem;
+  object-fit: cover;
+}
+
+.athlete-photos__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.athlete-photos__file {
+  display: none;
+}

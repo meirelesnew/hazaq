@@ -38,6 +38,8 @@ export interface StudentProfile {
   useAvatarInsteadOfPhoto: boolean;
   /** O atleta (ou o responsável, se menor) autorizou o uso da foto de perfil. */
   photoConsentAccepted?: boolean;
+  /** Há fotos de galeria aguardando a aprovação da equipe (aviso para o painel). */
+  photosPending?: boolean;
   isMinor: boolean;
   guardianApprovalStatus?: "pendente" | "aprovado" | "ajustar";
   unitName: string;

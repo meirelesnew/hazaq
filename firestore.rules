@@ -148,12 +148,20 @@ service cloud.firestore {
         && validOwnerStatus(request.resource.data, ['rascunho', 'aguardando_aprovacao', 'oculto']);
     }
 
+    // O dono pode ligar o aviso "tem foto de galeria aguardando" sem tirar o perfil do ar.
+    function ownerPhotoFlag() {
+      return signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photosPending'])
+        && request.resource.data.photosPending is bool;
+    }
+
     function moderatorUpdate() {
       return (isAdmin() || isUnitProfessor(resource.data.unitName))
         && resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar', 'aprovado', 'oculto']
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt', 'stripes',
-                       'useAvatarInsteadOfPhoto', 'avatarOrPhotoUrl'])
+                       'useAvatarInsteadOfPhoto', 'avatarOrPhotoUrl', 'photosPending'])
         // A equipe só pode REMOVER a foto (voltar às iniciais), nunca colocar uma.
         && (request.resource.data.useAvatarInsteadOfPhoto == resource.data.useAvatarInsteadOfPhoto
             || request.resource.data.useAvatarInsteadOfPhoto == true)
@@ -177,8 +185,61 @@ service cloud.firestore {
                   || isUnitProfessor(resource.data.unitName);
 
       allow create: if ownerCreate();
-      allow update: if ownerUpdate() || moderatorUpdate();
+      allow update: if ownerUpdate() || moderatorUpdate() || ownerPhotoFlag();
       allow delete: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // Fotos de campeonato do atleta (galeria): students/{id}/photos/p1 ... p4.
+    //  - o dono do perfil envia (sempre como "pendente") e remove;
+    //  - professor da unidade e ADM aprovam, ocultam ou removem;
+    //  - o público só lê fotos "aprovada" de perfis "aprovado".
+    // ---------------------------------------------------------------
+    function photoParent(studentId) {
+      return get(/databases/$(database)/documents/students/$(studentId)).data;
+    }
+
+    function isPhotoSlot(slotId) {
+      return slotId in ['p1', 'p2', 'p3', 'p4'];
+    }
+
+    function validAthletePhoto(d) {
+      return d.keys().hasOnly(['dataUrl', 'caption', 'status', 'consentAccepted', 'ownerUid', 'updatedAt'])
+        && d.keys().hasAll(['dataUrl', 'caption', 'status', 'consentAccepted', 'ownerUid', 'updatedAt'])
+        && d.dataUrl is string
+        && d.dataUrl.size() <= 120000
+        && d.dataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+        && d.caption is string
+        && d.caption.size() <= 120
+        && d.status == 'pendente'
+        && d.consentAccepted == true
+        && d.ownerUid == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    match /students/{studentId}/photos/{slotId} {
+      allow read: if (resource.data.status == 'aprovada'
+                      && photoParent(studentId).moderationStatus == 'aprovado')
+                  || (signedIn() && photoParent(studentId).ownerUid == request.auth.uid)
+                  || isAdmin()
+                  || isUnitProfessor(photoParent(studentId).unitName);
+
+      allow create: if signedIn()
+        && isPhotoSlot(slotId)
+        && photoParent(studentId).ownerUid == request.auth.uid
+        && validAthletePhoto(request.resource.data);
+
+      allow update: if (signedIn()
+                        && isPhotoSlot(slotId)
+                        && photoParent(studentId).ownerUid == request.auth.uid
+                        && validAthletePhoto(request.resource.data))
+                    || ((isAdmin() || isUnitProfessor(photoParent(studentId).unitName))
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                        && request.resource.data.status in ['pendente', 'aprovada', 'oculta']);
+
+      allow delete: if (signedIn() && photoParent(studentId).ownerUid == request.auth.uid)
+                    || isAdmin()
+                    || isUnitProfessor(photoParent(studentId).unitName);
     }
 
     // ---------------------------------------------------------------

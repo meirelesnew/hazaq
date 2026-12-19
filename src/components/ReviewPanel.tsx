@@ -11,6 +11,7 @@ import type { AthletePrivate } from "../lib/athletes";
 import type { StudentProfile } from "../types/aluno";
 import { trainingLabel } from "../lib/training";
 import { Avatar } from "./Avatar";
+import { AthletePhotoReview } from "./AthletePhotoReview";
 import {
   BELTS,
   beltOptionLabel,
@@ -223,6 +224,7 @@ export const ReviewPanel: React.FC = () => {
                 <strong>{student.displayNameOrNickname}</strong>
                 <span className="chip">{STATUS_LABELS[student.moderationStatus]}</span>
                 {student.isMinor && <span className="chip">Menor de idade</span>}
+                {student.photosPending && <span className="chip">Fotos aguardando</span>}
               </div>
               <p className="athlete__meta">
                 {student.unitName}, {student.classGroup}
@@ -267,6 +269,7 @@ export const ReviewPanel: React.FC = () => {
                       </div>
                     </div>
                   )}
+                  <AthletePhotoReview studentId={student.id} onChanged={reload} />
                   <dl className="story">
                     <div>
                       <dt>Faixa informada e tempo de treino</dt>

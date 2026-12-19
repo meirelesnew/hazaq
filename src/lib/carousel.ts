@@ -109,7 +109,11 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 /** Reduz a foto (mantém a proporção, sem cortar) e converte para JPEG leve. */
-export async function fileToCarouselPhoto(file: File): Promise<string> {
+export async function resizeToJpeg(
+  file: File,
+  maxSide: number,
+  maxChars: number
+): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Escolha um arquivo de imagem (JPG, PNG ou WebP).");
   }
@@ -120,7 +124,7 @@ export async function fileToCarouselPhoto(file: File): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const image = await loadImage(objectUrl);
-    let side = Math.min(MAX_SIDE, Math.max(image.naturalWidth, image.naturalHeight));
+    let side = Math.min(maxSide, Math.max(image.naturalWidth, image.naturalHeight));
 
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
@@ -139,7 +143,7 @@ export async function fileToCarouselPhoto(file: File): Promise<string> {
       // O canvas descarta os metadados da foto (inclusive a localização).
       for (let quality = 0.8; quality >= 0.45; quality -= 0.07) {
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        if (dataUrl.length <= MAX_DATA_URL_CHARS) return dataUrl;
+        if (dataUrl.length <= maxChars) return dataUrl;
       }
       side = Math.round(side * 0.82);
     }
@@ -147,6 +151,10 @@ export async function fileToCarouselPhoto(file: File): Promise<string> {
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export function fileToCarouselPhoto(file: File): Promise<string> {
+  return resizeToJpeg(file, MAX_SIDE, MAX_DATA_URL_CHARS);
 }
 
 function payload(dataUrl: string, alt: string, uid: string) {

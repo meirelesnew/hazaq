@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useAuth } from "../lib/authContext";
+import { AthletePhotoManager } from "./AthletePhotoManager";
 import {
   STATUS_LABELS,
   deleteAthlete,
@@ -56,6 +57,7 @@ export const MyAthletesPage: React.FC<MyAthletesPageProps> = ({ onOpenProfile })
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
+  const [photosOpenId, setPhotosOpenId] = useState<string | null>(null);
 
   const startCreate = () => {
     setEditing(null);
@@ -263,6 +265,14 @@ export const MyAthletesPage: React.FC<MyAthletesPageProps> = ({ onOpenProfile })
                 >
                   Editar
                 </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  aria-expanded={photosOpenId === student.id}
+                  onClick={() => setPhotosOpenId(photosOpenId === student.id ? null : student.id)}
+                >
+                  {photosOpenId === student.id ? "Fechar fotos" : "Fotos de campeonato"}
+                </button>
                 {student.moderationStatus === "aprovado" && (
                   <button
                     type="button"
@@ -280,6 +290,9 @@ export const MyAthletesPage: React.FC<MyAthletesPageProps> = ({ onOpenProfile })
                   Excluir
                 </button>
               </div>
+              {photosOpenId === student.id && user && (
+                <AthletePhotoManager student={student} uid={user.uid} />
+              )}
             </li>
           ))}
         </ul>
