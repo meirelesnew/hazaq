@@ -59,7 +59,7 @@ service cloud.firestore {
               'motivationToStart', 'storyBeforeAcademy', 'mainChallenges', 'nextGoals',
               'studentTestimonial', 'milestones', 'achievementsSummary',
               'beforeAfterAuthorized', 'guardianApprovalStatus', 'lgpdConsentAccepted',
-              'moderationStatus'];
+              'moderationStatus', 'avatarOrPhotoUrl', 'photoConsentAccepted'];
     }
 
     // Graus da faixa: 0 a 4 (até 6 na faixa preta). Campo opcional.
@@ -68,11 +68,23 @@ service cloud.firestore {
         || (d.stripes is int && d.stripes >= 0 && d.stripes <= (d.belt == 'Preta' ? 6 : 4));
     }
 
+    // Foto de perfil: só JPEG em base64 (reduzido pelo próprio site, até ~60 mil caracteres)
+    // e só com a autorização da foto marcada. Sem foto = iniciais (useAvatarInsteadOfPhoto true).
+    function validPhoto(d) {
+      return d.useAvatarInsteadOfPhoto is bool
+        && (d.useAvatarInsteadOfPhoto == true
+            || (d.keys().hasAny(['avatarOrPhotoUrl'])
+                && d.avatarOrPhotoUrl is string
+                && d.avatarOrPhotoUrl.size() <= 60000
+                && d.avatarOrPhotoUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+                && d.get('photoConsentAccepted', false) == true));
+    }
+
     function validAthleteContent(d) {
       return d.displayNameOrNickname is string
         && d.displayNameOrNickname.size() >= 2
         && d.displayNameOrNickname.size() <= 60
-        && d.useAvatarInsteadOfPhoto == true
+        && validPhoto(d)
         && d.isMinor is bool
         && validUnit(d.unitName)
         && d.classGroup in ['Infantojuvenil', 'Adulto']
@@ -140,7 +152,13 @@ service cloud.firestore {
       return (isAdmin() || isUnitProfessor(resource.data.unitName))
         && resource.data.moderationStatus in ['aguardando_aprovacao', 'ajustar', 'aprovado', 'oculto']
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt', 'stripes'])
+             .hasOnly(['moderationStatus', 'approvedBy', 'reviewNote', 'termVerified', 'belt', 'stripes',
+                       'useAvatarInsteadOfPhoto', 'avatarOrPhotoUrl'])
+        // A equipe só pode REMOVER a foto (voltar às iniciais), nunca colocar uma.
+        && (request.resource.data.useAvatarInsteadOfPhoto == resource.data.useAvatarInsteadOfPhoto
+            || request.resource.data.useAvatarInsteadOfPhoto == true)
+        && (request.resource.data.get('avatarOrPhotoUrl', '') == resource.data.get('avatarOrPhotoUrl', '')
+            || request.resource.data.useAvatarInsteadOfPhoto == true)
         && request.resource.data.moderationStatus in ['aprovado', 'ajustar', 'aguardando_aprovacao', 'oculto']
         && validBelt(request.resource.data.belt)
         && validStripes(request.resource.data)

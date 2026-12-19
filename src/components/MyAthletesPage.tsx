@@ -41,6 +41,8 @@ function emptyValues(contact: string): AthleteFormValues {
     contact,
     guardianName: "",
     consentAccepted: false,
+    photoDataUrl: "",
+    photoConsent: false,
   };
 }
 

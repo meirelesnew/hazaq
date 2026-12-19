@@ -19,8 +19,11 @@ interface AvatarProps {
 }
 
 export const Avatar: React.FC<AvatarProps> = ({ student, size = "md" }) => {
+  // Só aceita foto JPEG reduzida pelo próprio site (mesma exigência das regras do Firestore).
   const showPhoto =
-    !student.useAvatarInsteadOfPhoto && Boolean(student.avatarOrPhotoUrl);
+    !student.useAvatarInsteadOfPhoto &&
+    typeof student.avatarOrPhotoUrl === "string" &&
+    student.avatarOrPhotoUrl.startsWith("data:image/jpeg;base64,");
 
   if (showPhoto) {
     return (

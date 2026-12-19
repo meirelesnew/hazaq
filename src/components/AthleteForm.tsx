@@ -12,6 +12,7 @@ import { currentMonth } from "../lib/training";
 import { BELTS, beltOptionLabel, clampStripes, maxStripes, stripesText } from "../lib/belts";
 import { BeltBadge } from "./BeltBadge";
 import { CONSENT_TEXT_ADULT, CONSENT_TEXT_GUARDIAN } from "../lib/consent";
+import { PhotoPicker } from "./PhotoPicker";
 
 interface AthleteFormProps {
   initial: AthleteFormValues;
@@ -148,8 +149,16 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
       milestones: previous.milestones.filter((m) => m.id !== id),
     }));
 
+  const photoConsentMissing = values.photoDataUrl !== "" && !values.photoConsent;
+  const PHOTO_CONSENT_ERROR =
+    "Para usar a foto, marque a autorização da foto. Ou remova a foto para usar as iniciais.";
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (photoConsentMissing) {
+      setLocalError(PHOTO_CONSENT_ERROR);
+      return;
+    }
     setLocalError("");
     onSubmit(values, true);
   };
@@ -165,6 +174,10 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
     }
     if (values.isMinor && values.guardianName.trim().length < 2) {
       setLocalError("Informe o nome completo do responsável legal para salvar o rascunho.");
+      return;
+    }
+    if (photoConsentMissing) {
+      setLocalError(PHOTO_CONSENT_ERROR);
       return;
     }
     setLocalError("");
@@ -607,10 +620,24 @@ export const AthleteForm: React.FC<AthleteFormProps> = ({
             maxLength={100}
           />
         </label>
-        <p className="page__lead">
-          Foto: por enquanto o perfil usa um avatar com as iniciais. A foto entra em uma próxima
-          etapa.
-        </p>
+      </fieldset>
+
+      <fieldset className="fieldset">
+        <legend>Foto de perfil (opcional)</legend>
+        <PhotoPicker
+          photoDataUrl={values.photoDataUrl}
+          photoConsent={values.photoConsent}
+          isMinor={values.isMinor}
+          disabled={busy}
+          onPhotoChange={(photo) =>
+            setValues((previous) => ({
+              ...previous,
+              photoDataUrl: photo,
+              photoConsent: photo === "" ? false : previous.photoConsent,
+            }))
+          }
+          onConsentChange={(accepted) => set("photoConsent", accepted)}
+        />
       </fieldset>
 
       <div className="lgpd-consent-box">

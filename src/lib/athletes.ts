@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -77,6 +78,10 @@ export interface AthleteFormValues {
   /** Nome completo do responsável legal (só para menores; área privada). */
   guardianName: string;
   consentAccepted: boolean;
+  /** Foto de perfil já reduzida (data URL JPEG); vazio = usa as iniciais. */
+  photoDataUrl: string;
+  /** Autorização da foto (do atleta ou do responsável); confirmada a cada envio. */
+  photoConsent: boolean;
 }
 
 /** Dados privados, visíveis só para quem cadastrou e para a equipe da unidade. */
@@ -136,6 +141,9 @@ export function toFormValues(student: StudentProfile, priv: AthletePrivate | nul
     guardianName: priv?.guardianName ?? "",
     // O aceite precisa ser confirmado de novo a cada envio.
     consentAccepted: false,
+    photoDataUrl:
+      !student.useAvatarInsteadOfPhoto && student.avatarOrPhotoUrl ? student.avatarOrPhotoUrl : "",
+    photoConsent: false,
   };
 }
 
@@ -147,6 +155,7 @@ export function buildStudentPayload(
   status: SubmitStatus
 ): Record<string, unknown> {
   const months = monthsSince(values.trainingStartDate);
+  const hasPhoto = values.photoDataUrl !== "" && values.photoConsent;
   const milestones = values.milestones
     .filter((m) => m.title.trim() !== "")
     .slice(0, 8)
@@ -162,7 +171,7 @@ export function buildStudentPayload(
   const payload: Record<string, unknown> = {
     ownerUid,
     displayNameOrNickname: values.displayNameOrNickname.trim(),
-    useAvatarInsteadOfPhoto: true,
+    useAvatarInsteadOfPhoto: !hasPhoto,
     isMinor: values.isMinor,
     unitName: values.unitName,
     classGroup: values.classGroup,
@@ -198,6 +207,10 @@ export function buildStudentPayload(
     moderationStatus: status,
   };
 
+  if (hasPhoto) {
+    payload.avatarOrPhotoUrl = values.photoDataUrl;
+    payload.photoConsentAccepted = true;
+  }
   if (values.isMinor) {
     payload.guardianApprovalStatus = values.consentAccepted ? "aprovado" : "pendente";
   }
@@ -241,6 +254,11 @@ export async function saveAthlete(params: {
     const editable = { ...payload };
     delete editable.ownerUid;
     delete editable.isMinor;
+    if (!("avatarOrPhotoUrl" in editable)) {
+      // Sem foto: apaga a anterior (se houver) e volta às iniciais.
+      editable.avatarOrPhotoUrl = deleteField();
+      editable.photoConsentAccepted = false;
+    }
     batch.update(studentRef, editable);
   } else {
     batch.set(studentRef, payload);
@@ -360,7 +378,8 @@ export type ReviewDecision =
       termVerified: boolean;
     }
   | { kind: "ajustar"; note: string }
-  | { kind: "ocultar" };
+  | { kind: "ocultar" }
+  | { kind: "removerFoto" };
 
 /** Aplica a decisão do professor/ADM sobre um perfil. */
 export async function reviewAthlete(studentId: string, decision: ReviewDecision): Promise<void> {
@@ -376,6 +395,8 @@ export async function reviewAthlete(studentId: string, decision: ReviewDecision)
     });
   } else if (decision.kind === "ajustar") {
     await updateDoc(ref, { moderationStatus: "ajustar", reviewNote: decision.note.trim() });
+  } else if (decision.kind === "removerFoto") {
+    await updateDoc(ref, { useAvatarInsteadOfPhoto: true, avatarOrPhotoUrl: deleteField() });
   } else {
     await updateDoc(ref, { moderationStatus: "oculto" });
   }

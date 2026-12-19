@@ -1,0 +1,45 @@
+.photo-picker__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.photo-picker__preview {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--ink);
+  background: var(--white);
+}
+
+.photo-picker__preview--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.photo-picker__actions {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.photo-picker__hint {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.photo-picker__input {
+  display: none;
+}
+
+.review__photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}

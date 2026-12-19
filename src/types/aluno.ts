@@ -33,8 +33,11 @@ export interface StudentProfile {
   /** Uid de quem cadastrou (o próprio atleta adulto ou o responsável legal). */
   ownerUid?: string;
   displayNameOrNickname: string;
+  /** Foto de perfil já reduzida (data URL JPEG). Só vale quando useAvatarInsteadOfPhoto é false. */
   avatarOrPhotoUrl?: string;
   useAvatarInsteadOfPhoto: boolean;
+  /** O atleta (ou o responsável, se menor) autorizou o uso da foto de perfil. */
+  photoConsentAccepted?: boolean;
   isMinor: boolean;
   guardianApprovalStatus?: "pendente" | "aprovado" | "ajustar";
   unitName: string;

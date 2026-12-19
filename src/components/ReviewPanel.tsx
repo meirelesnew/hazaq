@@ -10,6 +10,7 @@ import {
 import type { AthletePrivate } from "../lib/athletes";
 import type { StudentProfile } from "../types/aluno";
 import { trainingLabel } from "../lib/training";
+import { Avatar } from "./Avatar";
 import {
   BELTS,
   beltOptionLabel,
@@ -243,6 +244,28 @@ export const ReviewPanel: React.FC = () => {
                       Atenção: este perfil está marcado como menor de idade, mas a turma é Adulto.
                       Confira com quem cadastrou antes de aprovar.
                     </p>
+                  )}
+                  {!student.useAvatarInsteadOfPhoto && student.avatarOrPhotoUrl && (
+                    <div className="notice review__photo">
+                      <Avatar student={student} size="lg" />
+                      <div>
+                        <strong>Foto de perfil enviada</strong>
+                        <p>
+                          Confira se a foto é adequada (só o atleta, sem outras pessoas, sem
+                          dados pessoais). Se não for, remova: o perfil volta a usar as iniciais.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          disabled={busy}
+                          onClick={() =>
+                            void decide({ kind: "removerFoto" }, "Foto removida. O perfil voltou às iniciais.")
+                          }
+                        >
+                          Remover foto
+                        </button>
+                      </div>
+                    </div>
                   )}
                   <dl className="story">
                     <div>
