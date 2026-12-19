@@ -444,6 +444,46 @@
     s.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  var WHATSAPP = "5521979250406";
+
+  function showFailure(err) {
+    var msg = err && err.message ? String(err.message) : "";
+    var text;
+    if (err instanceof TypeError) {
+      text = "O navegador não conseguiu enviar a matrícula. Isso costuma acontecer com bloqueador de anúncios/privacidade ou internet instável. Desative o bloqueador para este site (ou abra numa janela anônima) e tente de novo.";
+    } else if (/activ/i.test(msg)) {
+      text = "O formulário da academia ainda precisa ser ativado. Avise a academia pelo WhatsApp.";
+    } else {
+      text = "O serviço de envio não aceitou a matrícula agora. Tente de novo em alguns minutos.";
+    }
+
+    var s = $("status");
+    s.className = "status show fail";
+    s.textContent = "";
+
+    var p1 = document.createElement("p");
+    p1.style.margin = "0 0 8px";
+    p1.textContent = text;
+    s.appendChild(p1);
+
+    var wa = document.createElement("a");
+    var nome = $("nome").value.trim();
+    var resumo = "Olá! Tentei fazer a matrícula pelo site e não consegui enviar." + (nome ? " Nome do aluno: " + nome + "." : "");
+    wa.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo);
+    wa.target = "_blank";
+    wa.rel = "noopener";
+    wa.textContent = "Falar com a academia pelo WhatsApp";
+    wa.style.fontWeight = "700";
+    s.appendChild(wa);
+
+    var p2 = document.createElement("p");
+    p2.style.cssText = "margin:8px 0 0;font-size:.8rem;font-weight:400;opacity:.8";
+    p2.textContent = "Detalhe técnico: " + (msg || "sem resposta do serviço");
+    s.appendChild(p2);
+
+    s.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   function yesTxt(name, txtId) {
     var v = radioVal(name);
     var t = $(txtId).value.trim();
@@ -507,10 +547,10 @@
         form.style.display = "none";
         showStatus("ok", "Matrícula enviada! A Oficina da Luta recebeu seus dados e entrará em contato pelo telefone informado.");
       })
-      .catch(function () {
+      .catch(function (err) {
         btn.disabled = false;
         btn.textContent = "Enviar matrícula";
-        showStatus("fail", "Não foi possível enviar agora. Verifique sua conexão e tente de novo. Se o erro continuar, fale com a academia pelo WhatsApp.");
+        showFailure(err);
       });
   });
 
