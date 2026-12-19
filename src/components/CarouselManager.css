@@ -1,0 +1,43 @@
+.carousel-admin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.carousel-admin__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.carousel-admin__slot h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.carousel-admin__preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--mist);
+  color: var(--muted);
+  font-size: 0.9rem;
+  object-fit: contain;
+}
+
+.carousel-admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.carousel-admin__file {
+  display: none;
+}

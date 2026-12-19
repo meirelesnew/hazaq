@@ -125,6 +125,15 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
                     Painel
                   </button>
                 )}
+                {profile?.role === "admin" && (
+                  <button
+                    type="button"
+                    className="nav__link"
+                    onClick={() => go("carrossel")}
+                  >
+                    Carrossel
+                  </button>
+                )}
                 <button
                   type="button"
                   className="nav__link"

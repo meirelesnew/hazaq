@@ -201,7 +201,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 >
                   <figure
                     className={`slide__photo${item.imageFit === "cobrir" ? " slide__photo--cover" : ""}`}
-                    style={{ "--photo": `url(${item.imageUrl})` } as React.CSSProperties}
+                    style={{ "--photo": `url("${item.imageUrl}")` } as React.CSSProperties}
                   >
                     <img
                       src={item.imageUrl}
@@ -265,7 +265,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 {isSplit && item.imageUrl && (
                   <figure
                     className={`slide__photo${item.imageFit === "cobrir" ? " slide__photo--cover" : ""}`}
-                    style={{ "--photo": `url(${item.imageUrl})` } as React.CSSProperties}
+                    style={{ "--photo": `url("${item.imageUrl}")` } as React.CSSProperties}
                   >
                     <img
                       src={item.imageUrl}

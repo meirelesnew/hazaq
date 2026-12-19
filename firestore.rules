@@ -243,6 +243,34 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
+    // Fotos do carrossel da home (só o ADM escreve; leitura pública).
+    // Documentos fixos slot-1 ... slot-6 (limita a 6 fotos). Foto JPEG reduzida pelo próprio site.
+    // ---------------------------------------------------------------
+    function isCarouselSlot(slotId) {
+      return slotId in ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5', 'slot-6'];
+    }
+
+    function validCarouselPhoto(d) {
+      return d.keys().hasOnly(['dataUrl', 'alt', 'updatedBy', 'updatedAt'])
+        && d.keys().hasAll(['dataUrl', 'alt', 'updatedBy', 'updatedAt'])
+        && d.dataUrl is string
+        && d.dataUrl.size() <= 140000
+        && d.dataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+        && d.alt is string
+        && d.alt.size() <= 200
+        && d.updatedBy == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    match /carouselPhotos/{slotId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && isCarouselSlot(slotId)
+        && validCarouselPhoto(request.resource.data);
+      allow delete: if isAdmin() && isCarouselSlot(slotId);
+    }
+
+    // ---------------------------------------------------------------
     // Pedidos de aula experimental (formulário público, com validação)
     // ---------------------------------------------------------------
     match /trialRequests/{requestId} {

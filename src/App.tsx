@@ -20,6 +20,8 @@ import { StudentProfileView } from "./components/StudentProfileView";
 import { ConsentCheckbox } from "./components/ConsentCheckbox";
 import { MyAthletesPage } from "./components/MyAthletesPage";
 import { ReviewPanel } from "./components/ReviewPanel";
+import { CarouselManager } from "./components/CarouselManager";
+import { photoToDestaque, useCarouselPhotos } from "./lib/carousel";
 import { UnitSchedules } from "./components/UnitSchedules";
 import { athleteHash, parseAthleteHash } from "./lib/route";
 
@@ -34,6 +36,7 @@ const PAGE_TITLES: Record<string, string> = {
   privacidade: "Privacidade (LGPD) | Oficina da Luta + HAZÁQ",
   "aluno-responsavel": "Área do aluno e responsável | Oficina da Luta + HAZÁQ",
   moderacao: "Painel de moderação | Oficina da Luta + HAZÁQ",
+  carrossel: "Fotos do carrossel | Oficina da Luta + HAZÁQ",
 };
 
 export function App() {
@@ -53,6 +56,13 @@ export function App() {
     createTrialRequest,
     createPrivacyRequest,
   } = useStudents(profile);
+
+  const carouselPhotos = useCarouselPhotos();
+  // Fotos cadastradas pelo administrador; sem nenhuma, o site usa as fotos padrão de eventos.ts.
+  const carouselItems = useMemo(
+    () => (carouselPhotos.length > 0 ? carouselPhotos.map(photoToDestaque) : DESTAQUES_EVENTOS),
+    [carouselPhotos]
+  );
 
   const [unitFilter, setUnitFilter] = useState("todas");
   const [classFilter, setClassFilter] = useState("todas");
@@ -260,7 +270,7 @@ export function App() {
             </section>
             <div className="container">
               <HeroCarousel
-                eventos={DESTAQUES_EVENTOS}
+                eventos={carouselItems}
                 atletas={approvedStudents}
                 onNavigate={navigate}
                 onSelectStudent={handleSelectStudent}
@@ -586,6 +596,15 @@ export function App() {
             <section className="container page">
               <h1>Área do atleta/responsável</h1>
               <p className="notice">Configure o Firebase para cadastrar.</p>
+            </section>
+          ))}
+        {currentPage === "carrossel" &&
+          (isFirebaseConfigured ? (
+            <CarouselManager />
+          ) : (
+            <section className="container page">
+              <h1>Fotos do carrossel</h1>
+              <p className="notice">Configure o Firebase para usar esta página.</p>
             </section>
           ))}
         {currentPage === "moderacao" &&
