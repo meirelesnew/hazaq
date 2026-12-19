@@ -23,6 +23,7 @@ export const DESTAQUES_EVENTOS: DestaqueEvento[] = [
     ctaLabel: "Conheça os atletas",
     ctaPage: "vitrine",
     imageUrl: `${import.meta.env.BASE_URL}carrossel/equipe-adcc.jpg`,
+    somenteImagem: true,
     imageLayout: "lado",
     imageAlt:
       "Atletas, professores e familiares da equipe reunidos em frente ao tatame de uma competição de jiu-jitsu, fazendo sinal de positivo",
@@ -37,10 +38,10 @@ export const DESTAQUES_EVENTOS: DestaqueEvento[] = [
     ctaLabel: "Ver atletas",
     ctaPage: "vitrine",
     imageUrl: `${import.meta.env.BASE_URL}carrossel/competicao-adcc.jpg`,
+    somenteImagem: true,
     imageLayout: "lado",
     imageAlt: "Atleta de bermuda preta em luta no tatame de uma competição de jiu-jitsu",
-    imageFit: "cobrir",
-    imagePosition: "50% 58%",
+    imageFit: "conter",
   },
   {
     id: "aula-experimental",

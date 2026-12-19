@@ -67,3 +67,23 @@
     grid-row: 2;
   }
 }
+
+/* Slide só com a foto: ocupa o quadro inteiro, sem texto. */
+.slide.slide--foto {
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background: var(--ink);
+}
+
+.slide--foto .slide__photo {
+  grid-column: 1;
+}
+
+@media (max-width: 760px) {
+  .slide--foto .slide__photo {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+}

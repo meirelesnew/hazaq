@@ -7,6 +7,8 @@ export interface DestaqueEvento {
   dataLabel?: string;
   localLabel?: string;
   imageUrl?: string;
+  /** Slide só com a foto (sem texto nem botão). Se algum item tiver isso, o carrossel mostra apenas esses slides. */
+  somenteImagem?: boolean;
   /** "fundo" (padrão): foto atrás do texto. "lado": foto inteira ao lado do texto, sem escurecer os rostos. */
   imageLayout?: "fundo" | "lado";
   /** Descrição da foto para leitores de tela (use com imageLayout "lado"). */

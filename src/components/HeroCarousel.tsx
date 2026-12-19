@@ -53,20 +53,23 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   onNavigate,
   onSelectStudent,
 }) => {
-  const slides = useMemo<Slide[]>(
-    () => [
-      ...eventos
-        .filter((item) => item.tipo === "evento")
-        .map((data): Slide => ({ kind: "evento", id: data.id, data })),
-      ...atletas
-        .slice(0, MAX_ATLETAS)
-        .map((data): Slide => ({ kind: "atleta", id: data.id, data })),
-      ...eventos
-        .filter((item) => item.tipo === "convite")
-        .map((data): Slide => ({ kind: "evento", id: data.id, data })),
-    ],
-    [eventos, atletas]
-  );
+  const slides = useMemo<Slide[]>(() => {
+    // Se houver itens "somenteImagem", o carrossel mostra só as fotos (sem texto, atletas ou botões).
+    const somenteFotos = eventos.filter((item) => item.somenteImagem && item.imageUrl);
+    return somenteFotos.length > 0
+      ? somenteFotos.map((data): Slide => ({ kind: "evento", id: data.id, data }))
+      : [
+          ...eventos
+            .filter((item) => item.tipo === "evento")
+            .map((data): Slide => ({ kind: "evento", id: data.id, data })),
+          ...atletas
+            .slice(0, MAX_ATLETAS)
+            .map((data): Slide => ({ kind: "atleta", id: data.id, data })),
+          ...eventos
+            .filter((item) => item.tipo === "convite")
+            .map((data): Slide => ({ kind: "evento", id: data.id, data })),
+        ];
+  }, [eventos, atletas]);
 
   const count = slides.length;
   const [index, setIndex] = useState(0);
@@ -108,7 +111,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
     <section
       className="carousel"
       aria-roledescription="carousel"
-      aria-label="Eventos e atletas em destaque"
+      aria-label="Fotos da equipe"
       onKeyDown={handleKeyDown}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -186,6 +189,32 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             }
 
             const item = slide.data;
+            if (item.somenteImagem && item.imageUrl) {
+              return (
+                <div
+                  key={slide.id}
+                  className="slide slide--foto"
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${position + 1} de ${count}`}
+                  inert={!isCurrent}
+                >
+                  <figure
+                    className={`slide__photo${item.imageFit === "cobrir" ? " slide__photo--cover" : ""}`}
+                    style={{ "--photo": `url(${item.imageUrl})` } as React.CSSProperties}
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.imageAlt ?? ""}
+                      loading={position === 0 ? "eager" : "lazy"}
+                      decoding="async"
+                      style={item.imagePosition ? { objectPosition: item.imagePosition } : undefined}
+                    />
+                  </figure>
+                </div>
+              );
+            }
+
             const isSplit = Boolean(item.imageUrl) && item.imageLayout === "lado";
             const backgroundStyle = item.imageUrl && !isSplit
               ? {
