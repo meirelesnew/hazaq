@@ -312,6 +312,24 @@
   var EMAIL = "academiaoficinadaluta@gmail.com";
   var ENDPOINT = "https://formsubmit.co/ajax/" + EMAIL;
 
+  // Google Analytics: só se a pessoa já aceitou os cookies no site (mesma escolha do aviso da página inicial).
+  var GA_ID = "G-16XE855SX9";
+  var analyticsOn = false;
+  try { analyticsOn = window.localStorage.getItem("hazaq-cookies") === "aceito"; } catch (e) {}
+  if (analyticsOn) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", GA_ID);
+    var ga = document.createElement("script");
+    ga.async = true;
+    ga.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(ga);
+  }
+  function track(name, params) {
+    if (analyticsOn && window.gtag) window.gtag("event", name, params || {});
+  }
+
   var $ = function (id) { return document.getElementById(id); };
   var form = $("form");
 
@@ -531,6 +549,7 @@
       .then(function (res) {
         var success = res.ok && (res.body.success === true || res.body.success === "true");
         if (!success) throw new Error(res.body && res.body.message ? res.body.message : "Falha no envio");
+        track("generate_lead", { form_name: "matricula" });
         form.reset();
         age = null;
         $("idade").value = "";

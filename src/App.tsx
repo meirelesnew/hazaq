@@ -21,6 +21,16 @@ import { ConsentCheckbox } from "./components/ConsentCheckbox";
 import { MyAthletesPage } from "./components/MyAthletesPage";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { CarouselManager } from "./components/CarouselManager";
+import { CookieBanner } from "./components/CookieBanner";
+import {
+  disableAnalytics,
+  getCookieChoice,
+  loadAnalytics,
+  saveCookieChoice,
+  trackEvent,
+  trackPageView,
+} from "./lib/analytics";
+import type { CookieChoice } from "./lib/analytics";
 import { photoToDestaque, useCarouselPhotos } from "./lib/carousel";
 import { UnitSchedules } from "./components/UnitSchedules";
 import { athleteHash, parseAthleteHash } from "./lib/route";
@@ -129,6 +139,32 @@ export function App() {
         : (PAGE_TITLES[currentPage] ?? PAGE_TITLES.home);
   }, [currentPage, selectedStudent]);
 
+  // Cookies de estatística (Google Analytics): só depois que o visitante aceita.
+  const [cookieChoice, setCookieChoice] = useState<CookieChoice>(() => getCookieChoice());
+
+  useEffect(() => {
+    if (cookieChoice === "aceito") loadAnalytics();
+    else if (cookieChoice === "recusado") disableAnalytics();
+  }, [cookieChoice]);
+
+  const analyticsPath =
+    currentPage === "perfil-aluno" && selectedStudent
+      ? `/atleta/${selectedStudent.id}`
+      : currentPage === "home"
+        ? "/"
+        : `/${currentPage}`;
+  const analyticsTitle =
+    currentPage === "perfil-aluno" ? "Currículo do atleta" : (PAGE_TITLES[currentPage] ?? PAGE_TITLES.home);
+
+  useEffect(() => {
+    if (cookieChoice === "aceito") trackPageView(analyticsPath, analyticsTitle);
+  }, [cookieChoice, analyticsPath, analyticsTitle]);
+
+  const chooseCookies = (choice: "aceito" | "recusado") => {
+    saveCookieChoice(choice);
+    setCookieChoice(choice);
+  };
+
   const navigate = (page: string) => {
     if (parseAthleteHash(window.location.hash)) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -222,6 +258,7 @@ export function App() {
       );
     }
     setTrialSubmitted(true);
+    trackEvent("generate_lead", { form_name: "aula_experimental" });
   };
 
   return (
@@ -546,6 +583,35 @@ export function App() {
                 Dados privados não são exibidos publicamente. Menores exigem autorização do responsável legal.
               </p>
             </div>
+            <section className="form" aria-labelledby="cookies-titulo">
+              <h2 id="cookies-titulo">Cookies e estatísticas de uso</h2>
+              <p>
+                Usamos o Google Analytics para saber quantas pessoas visitam o site e quais páginas
+                são mais vistas. Isso só acontece se você aceitar o aviso de cookies, e você pode
+                mudar de ideia quando quiser. Nenhum dado de atletas é enviado ao Analytics.
+              </p>
+              <p>
+                Sua escolha atual:{" "}
+                <strong>
+                  {cookieChoice === "aceito"
+                    ? "aceitou"
+                    : cookieChoice === "recusado"
+                      ? "recusou"
+                      : "ainda não escolheu"}
+                </strong>
+              </p>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  disableAnalytics();
+                  saveCookieChoice(null);
+                  setCookieChoice(null);
+                }}
+              >
+                Alterar minha escolha de cookies
+              </button>
+            </section>
             <form className="form" onSubmit={handlePrivacyRequest}>
               <h2>Solicitar ocultação ou exclusão</h2>
               <label className="field">
@@ -673,6 +739,11 @@ export function App() {
           Horários e valores devem ser confirmados com a equipe antes da visita ou contratação.
         </p>
       </footer>
+      <CookieBanner
+        choice={cookieChoice}
+        onChoose={chooseCookies}
+        onLearnMore={() => navigate("privacidade")}
+      />
     </div>
   );
 }
