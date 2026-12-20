@@ -3,14 +3,14 @@ export type DaySchedule = { day: string; rows: ScheduleRow[] };
 export type UnitSchedule = { name: string; address: string; schedule: DaySchedule[]; plans?: { name: string; price: string; note?: string }[]; contact?: string; instagram?: string };
 
 export const UNIT_SCHEDULES: UnitSchedule[] = [
- { name:"Campos Elíseos", address:"Campos Elíseos, Duque de Caxias - RJ", contact:"(21) 97925-0406", instagram:"oficinadaluta_rj", schedule:[
+ { name:"Campos Elíseos", address:"Rua Natal, 23 - Vila Actura, Campos Elíseos, Duque de Caxias - RJ", contact:"(21) 97925-0406", instagram:"oficinadaluta_rj", schedule:[
   {day:"Segunda-feira",rows:[{time:"16:00–17:00",activity:"Jiu-Jitsu",classGroup:"Kids 2, Juvenil e Adulto"},{time:"18:00–19:00",activity:"Jiu-Jitsu",classGroup:"Kids 1"},{time:"19:30–20:30",activity:"Jiu-Jitsu",classGroup:"Kids 2"},{time:"20:30–22:00",activity:"Jiu-Jitsu",classGroup:"Juvenil e Adulto"}]},
   {day:"Terça-feira",rows:[{time:"08:00–09:00",activity:"Jump",classGroup:"Todas as idades"},{time:"19:30–20:40",activity:"Muay Thai",classGroup:"Todas as idades"},{time:"20:40–22:00",activity:"Muay Thai",classGroup:"Todas as idades"}]},
   {day:"Quarta-feira",rows:[{time:"08:00–09:00",activity:"Funcional",classGroup:"Todas as idades"},{time:"09:00–10:00",activity:"Dança",classGroup:"Todas as idades"},{time:"10:00–11:30",activity:"Jiu-Jitsu",classGroup:"Kids 2, Juvenil e Adulto"},{time:"16:00–17:00",activity:"Jiu-Jitsu",classGroup:"Kids 2, Juvenil e Adulto"},{time:"18:00–19:00",activity:"Jiu-Jitsu",classGroup:"Kids 1"},{time:"19:30–20:30",activity:"Jiu-Jitsu",classGroup:"Kids 2"},{time:"20:30–22:00",activity:"Jiu-Jitsu",classGroup:"Juvenil e Adulto"}]},
   {day:"Quinta-feira",rows:[{time:"08:00–09:00",activity:"Jump",classGroup:"Todas as idades"},{time:"19:30–20:40",activity:"Muay Thai",classGroup:"Todas as idades"},{time:"20:40–22:00",activity:"Muay Thai",classGroup:"Todas as idades"}]},
   {day:"Sexta-feira",rows:[{time:"08:00–09:00",activity:"Funcional",classGroup:"Todas as idades"},{time:"09:00–10:00",activity:"Dança",classGroup:"Todas as idades"},{time:"10:00–11:00",activity:"Jiu-Jitsu",classGroup:"Kids 2, Juvenil e Adulto"},{time:"18:00–19:00",activity:"Jiu-Jitsu",classGroup:"Kids 1"},{time:"19:30–20:30",activity:"Jiu-Jitsu",classGroup:"Kids 2"},{time:"20:30–22:00",activity:"No-Gi",classGroup:"Juvenil e Adulto"}]}
  ]},
- { name:"Jardim Primavera", address:"Ao lado da Papelaria Fofão, Duque de Caxias - RJ", schedule:[
+ { name:"Jardim Primavera", address:"Rua Agostinho de Oliveira, 609 (antiga Rua 2) - Jardim Primavera, Duque de Caxias - RJ (ao lado da Papelaria Fofão)", schedule:[
   {day:"Segunda-feira",rows:[{time:"18:00–19:00",activity:"Jiu-Jitsu com Kimono",classGroup:"Kids 1 e 2"},{time:"20:40–22:00",activity:"Jiu-Jitsu com Kimono",classGroup:"Juvenil e Adulto"}]},
   {day:"Terça-feira",rows:[{time:"06:00–07:00",activity:"Jiu-Jitsu com Kimono",classGroup:"Todas as idades"},{time:"14:00–16:00",activity:"Grappling (No-Gi)",classGroup:"Todas as idades"},{time:"18:00–19:00",activity:"Grappling (No-Gi)",classGroup:"Kids 1 e 2"},{time:"20:00–22:00",activity:"Grappling (No-Gi)",classGroup:"Juvenil e Adulto"}]},
   {day:"Quarta-feira",rows:[{time:"18:00–19:00",activity:"Jiu-Jitsu com Kimono",classGroup:"Kids 1 e 2"},{time:"20:40–22:00",activity:"Jiu-Jitsu com Kimono",classGroup:"Juvenil e Adulto"}]},
