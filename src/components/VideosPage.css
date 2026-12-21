@@ -1,0 +1,78 @@
+.videos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.videos__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.videos__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+}
+
+.videos__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.videos__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  border: 0;
+  background: linear-gradient(135deg, #1a1a1a, #3a1212);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.videos__play:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: -3px;
+}
+
+.videos__play-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--red);
+  font-size: 1.6rem;
+  padding-left: 4px;
+}
+
+.videos__play-label {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.videos__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.videos__info h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}

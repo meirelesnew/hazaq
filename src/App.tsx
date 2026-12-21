@@ -21,6 +21,8 @@ import { ConsentCheckbox } from "./components/ConsentCheckbox";
 import { MyAthletesPage } from "./components/MyAthletesPage";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { CarouselManager } from "./components/CarouselManager";
+import { VideoManager } from "./components/VideoManager";
+import { VideosPage } from "./components/VideosPage";
 import { CookieBanner } from "./components/CookieBanner";
 import {
   disableAnalytics,
@@ -47,6 +49,8 @@ const PAGE_TITLES: Record<string, string> = {
   "aluno-responsavel": "Área do aluno e responsável | Oficina da Luta + HAZÁQ",
   moderacao: "Painel de moderação | Oficina da Luta + HAZÁQ",
   carrossel: "Fotos do carrossel | Oficina da Luta + HAZÁQ",
+  videos: "Vídeos de treino | Oficina da Luta + HAZÁQ",
+  "videos-admin": "Gerenciar vídeos | Oficina da Luta + HAZÁQ",
 };
 
 export function App() {
@@ -662,6 +666,16 @@ export function App() {
             <section className="container page">
               <h1>Área do atleta/responsável</h1>
               <p className="notice">Configure o Firebase para cadastrar.</p>
+            </section>
+          ))}
+        {currentPage === "videos" && <VideosPage onManage={() => navigate("videos-admin")} />}
+        {currentPage === "videos-admin" &&
+          (isFirebaseConfigured ? (
+            <VideoManager />
+          ) : (
+            <section className="container page">
+              <h1>Gerenciar vídeos</h1>
+              <p className="notice">Configure o Firebase para usar esta página.</p>
             </section>
           ))}
         {currentPage === "carrossel" &&

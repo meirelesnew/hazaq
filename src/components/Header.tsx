@@ -14,6 +14,7 @@ const NAV_ITEMS: { id: string; label: string; href?: string }[] = [
   { id: "home", label: "Início" },
   { id: "vitrine", label: "Atletas" },
   { id: "unidades", label: "Horários" },
+  { id: "videos", label: "Vídeos" },
   { id: "matricula", label: "Matrícula", href: MATRICULA_URL },
   { id: "contato", label: "Contato" },
 ];
