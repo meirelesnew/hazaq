@@ -25,3 +25,20 @@ export const GALLERY_CONSENT_ADULT =
 
 export const GALLERY_CONSENT_GUARDIAN =
   "Como responsável legal, autorizo a publicação das fotos que eu enviar neste perfil do(a) menor, depois da aprovação do professor. Confirmo que tenho a autorização de imagem de todas as pessoas que aparecem nelas e que posso pedir a troca ou a remoção a qualquer momento.";
+
+/** Chat da academia: regras de conduta e autorização (versão guardada junto com o pedido). */
+export const CHAT_CONSENT_VERSION = "2026-12";
+
+export const CHAT_RULES: string[] = [
+  "Trate todos com respeito. Ofensas, bullying, discriminação, ameaças, palavrões e conteúdo sexual não são permitidos.",
+  "Não compartilhe telefone, endereço, e-mail, links ou dados pessoais seus ou de outras pessoas.",
+  "O chat é só de texto, sem fotos, vídeos ou mensagens privadas entre participantes.",
+  "Os professores e o administrador acompanham o chat, podem apagar mensagens e silenciar ou bloquear quem não seguir as regras.",
+  "As mensagens são guardadas por 30 dias e depois apagadas. Qualquer participante pode denunciar uma mensagem.",
+];
+
+export const CHAT_CONSENT_ADULT =
+  "Tenho 18 anos ou mais, li as regras do chat e concordo com elas. Autorizo o uso do meu nome e do apelido escolhido para a moderação do chat da academia (LGPD).";
+
+export const CHAT_CONSENT_GUARDIAN =
+  "Sou o responsável legal pelo(a) menor indicado, li as regras do chat e autorizo a participação dele(a) usando esta conta, sob a minha supervisão. Posso pedir a saída do chat e a exclusão dos dados a qualquer momento (LGPD).";

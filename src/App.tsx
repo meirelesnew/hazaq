@@ -22,6 +22,8 @@ import { MyAthletesPage } from "./components/MyAthletesPage";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { CarouselManager } from "./components/CarouselManager";
 import { VideoManager } from "./components/VideoManager";
+import { ChatPage } from "./components/ChatPage";
+import { ChatRequests } from "./components/ChatRequests";
 import { VideosPage } from "./components/VideosPage";
 import { CookieBanner } from "./components/CookieBanner";
 import {
@@ -50,6 +52,8 @@ const PAGE_TITLES: Record<string, string> = {
   moderacao: "Painel de moderação | Oficina da Luta + HAZÁQ",
   carrossel: "Fotos do carrossel | Oficina da Luta + HAZÁQ",
   videos: "Vídeos de treino | Oficina da Luta + HAZÁQ",
+  chat: "Chat da academia | Oficina da Luta + HAZÁQ",
+  "chat-admin": "Participantes do chat | Oficina da Luta + HAZÁQ",
   "videos-admin": "Gerenciar vídeos | Oficina da Luta + HAZÁQ",
 };
 
@@ -666,6 +670,24 @@ export function App() {
             <section className="container page">
               <h1>Área do atleta/responsável</h1>
               <p className="notice">Configure o Firebase para cadastrar.</p>
+            </section>
+          ))}
+        {currentPage === "chat" &&
+          (isFirebaseConfigured ? (
+            <ChatPage onManage={() => navigate("chat-admin")} />
+          ) : (
+            <section className="container page">
+              <h1>Chat da academia</h1>
+              <p className="notice">Configure o Firebase para usar esta página.</p>
+            </section>
+          ))}
+        {currentPage === "chat-admin" &&
+          (isFirebaseConfigured ? (
+            <ChatRequests />
+          ) : (
+            <section className="container page">
+              <h1>Participantes do chat</h1>
+              <p className="notice">Configure o Firebase para usar esta página.</p>
             </section>
           ))}
         {currentPage === "videos" && <VideosPage onManage={() => navigate("videos-admin")} />}

@@ -357,6 +357,64 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
+    // Chat da academia, etapa 1: cadastro e aprovação dos participantes.
+    //  - quem pede acesso é sempre um adulto (titular da conta); menor participa
+    //    "sob supervisão" do responsável, com autorização marcada;
+    //  - dados pessoais (nome completo) só o dono e a equipe (professor/ADM) leem;
+    //  - só a equipe aprova, recusa ou bloqueia; quem foi bloqueado não consegue
+    //    apagar o próprio cadastro para pedir de novo.
+    // ---------------------------------------------------------------
+    function isChatStaff() {
+      return isAdmin() || isProfessor();
+    }
+
+    function validChatRequest(d) {
+      return d.keys().hasOnly(['uid', 'fullName', 'nickname', 'kind', 'studentName',
+                               'consentAccepted', 'consentVersion', 'status', 'requestedAt'])
+        && d.keys().hasAll(['uid', 'fullName', 'nickname', 'kind', 'studentName',
+                            'consentAccepted', 'consentVersion', 'status', 'requestedAt'])
+        && d.uid == request.auth.uid
+        && d.fullName is string
+        && d.fullName.size() >= 5
+        && d.fullName.size() <= 100
+        && d.nickname is string
+        && d.nickname.size() >= 2
+        && d.nickname.size() <= 20
+        && d.kind in ['adulto', 'menor-supervisionado']
+        && d.studentName is string
+        && d.studentName.size() >= 2
+        && d.studentName.size() <= 100
+        && d.consentAccepted == true
+        && d.consentVersion is string
+        && d.consentVersion.size() <= 20
+        && d.status == 'pendente'
+        && d.requestedAt == request.time;
+    }
+
+    match /chatMembers/{memberId} {
+      allow read: if signedIn() && (memberId == request.auth.uid || isChatStaff());
+
+      allow create: if signedIn()
+        && memberId == request.auth.uid
+        && validChatRequest(request.resource.data);
+
+      allow update: if (signedIn()
+                        && memberId == request.auth.uid
+                        && resource.data.status == 'pendente'
+                        && validChatRequest(request.resource.data))
+                    || (isChatStaff()
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['status', 'reviewedBy'])
+                        && request.resource.data.status in ['pendente', 'aprovado', 'recusado', 'banido']
+                        && request.resource.data.get('reviewedBy', '') == request.auth.uid);
+
+      allow delete: if signedIn()
+        && ((memberId == request.auth.uid
+             && resource.data.status in ['pendente', 'aprovado', 'recusado'])
+            || isChatStaff());
+    }
+
+    // ---------------------------------------------------------------
     // Pedidos de aula experimental (formulário público, com validação)
     // ---------------------------------------------------------------
     match /trialRequests/{requestId} {
