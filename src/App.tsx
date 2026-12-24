@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import "./styles/theme.css";
 import "./styles/overrides.css";
@@ -18,13 +18,6 @@ import { HeroCarousel } from "./components/HeroCarousel";
 import { StudentCard } from "./components/StudentCard";
 import { StudentProfileView } from "./components/StudentProfileView";
 import { ConsentCheckbox } from "./components/ConsentCheckbox";
-import { MyAthletesPage } from "./components/MyAthletesPage";
-import { ReviewPanel } from "./components/ReviewPanel";
-import { CarouselManager } from "./components/CarouselManager";
-import { VideoManager } from "./components/VideoManager";
-import { ChatPage } from "./components/ChatPage";
-import { ChatRequests } from "./components/ChatRequests";
-import { VideosPage } from "./components/VideosPage";
 import { CookieBanner } from "./components/CookieBanner";
 import {
   disableAnalytics,
@@ -38,6 +31,15 @@ import type { CookieChoice } from "./lib/analytics";
 import { photoToDestaque, useCarouselPhotos } from "./lib/carousel";
 import { UnitSchedules } from "./components/UnitSchedules";
 import { athleteHash, parseAthleteHash } from "./lib/route";
+
+// Páginas pouco usadas carregam só quando são abertas (a primeira abertura do site fica mais leve).
+const MyAthletesPage = lazy(() => import("./components/MyAthletesPage").then((module) => ({ default: module.MyAthletesPage })));
+const ReviewPanel = lazy(() => import("./components/ReviewPanel").then((module) => ({ default: module.ReviewPanel })));
+const CarouselManager = lazy(() => import("./components/CarouselManager").then((module) => ({ default: module.CarouselManager })));
+const VideoManager = lazy(() => import("./components/VideoManager").then((module) => ({ default: module.VideoManager })));
+const ChatPage = lazy(() => import("./components/ChatPage").then((module) => ({ default: module.ChatPage })));
+const ChatRequests = lazy(() => import("./components/ChatRequests").then((module) => ({ default: module.ChatRequests })));
+const VideosPage = lazy(() => import("./components/VideosPage").then((module) => ({ default: module.VideosPage })));
 
 const BASE_PATH = import.meta.env.BASE_URL;
 
@@ -276,6 +278,13 @@ export function App() {
       </a>
       <Header currentPage={currentPage} onNavigate={navigate} />
       <main id="conteudo">
+        <Suspense
+          fallback={
+            <section className="container page" aria-live="polite">
+              <p>Carregando…</p>
+            </section>
+          }
+        >
         {studentsLoading && (
           <p className="container notice" role="status">
             Carregando dados do Firebase…
@@ -718,6 +727,7 @@ export function App() {
               <p className="notice">Configure o Firebase para usar o painel.</p>
             </section>
           ))}
+        </Suspense>
       </main>
       <footer className="site-footer">
         <div className="container site-footer__grid">
