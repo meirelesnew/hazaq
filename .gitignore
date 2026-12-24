@@ -8,9 +8,3 @@ dist/
 Thumbs.db
 
 *.zip
-
-# Relatórios e logs locais (não devem ir para o GitHub)
-audit-report.json
-firestore-debug.log
-firestore-rules-review.txt
-*.log

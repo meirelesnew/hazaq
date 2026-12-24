@@ -1,52 +1,95 @@
 # Ordem de trabalho: site Oficina da Luta + HAZÁQ
 
-Atualizado em 23/12/2026. Relatório completo: [`docs/RELATORIO_QUALIDADE.md`](docs/RELATORIO_QUALIDADE.md).
+Atualizado em 18/12/2026.
 
 ## Projeto
 
 - **Objetivo:** site da academia que divulga a história de cada atleta e capta novos alunos.
 - **Stack:** React 19 + TypeScript + Vite, Firebase (login Google + Firestore), GitHub Pages, GitHub Actions.
-- **Site:** https://meirelesnew.github.io/hazaq/ · **Repositório:** https://github.com/meirelesnew/hazaq
-- **E-mail da academia (recebe as matrículas):** academiaoficinadaluta@gmail.com
-- **Unidades:** Campos Elíseos (Rua Natal, 23 - Vila Actura) e Jardim Primavera (Rua Agostinho de Oliveira, 609).
+- **Endereço:** https://meirelesnew.github.io/hazaq/
+- **Repositório:** https://github.com/meirelesnew/hazaq
+- **Email da academia (recebe as matrículas):** academiaoficinadaluta@gmail.com
 
-## Concluído
+## Diagnóstico (18/12/2026)
 
-- [x] Limpeza do repositório (arquivos duplicados removidos)
-- [x] Formulário de matrícula (e-mail da academia, campo Turno)
-- [x] Aba Matrícula no menu
-- [x] Foto de perfil opcional com autorização e moderação
-- [x] Galeria de fotos de campeonato (fixa e enviada pelo atleta, com aprovação)
-- [x] Carrossel só com fotos, gerenciado pelo administrador
-- [x] Vídeos de treino (links do YouTube) gerenciados pelo administrador
-- [x] SEO: título, descrição, prévia no WhatsApp, dados das duas unidades, sitemap
-- [x] Search Console verificado e página inicial indexada
-- [x] Google Analytics 4 com aviso de cookies
-- [x] Chat etapa 1: cadastro, autorização do responsável e aprovação
-- [x] Varredura geral: desempenho (922 kB para 67 kB de código inicial), pacotes sem vulnerabilidades, Dependabot, CodeQL e verificação automática
+- `npm ci`, `npm run lint` e `npm run build` passam sem erros.
+- Regras do Firestore sólidas: negam tudo por padrão, separam dados públicos e privados, e o professor só vê a própria unidade.
+- Deploy automático no GitHub Pages funcionando.
+- Já existem: login Google, perfil de atleta, aprovação pelo professor, aula experimental via WhatsApp e pedidos de privacidade (LGPD).
 
-## Próximas estações (ordem de execução)
+## Já feito
 
-1. [ ] **Contas:** verificação em duas etapas (Google do admin, GitHub, Firebase); ligar Dependabot alerts e secret scanning
-2. [ ] **Testes das regras do Firestore** (portar da branch `security/auditoria-firestore`) e rodar no CI
-3. [ ] **Matrícula segura:** guardar no Firestore (só a equipe lê); e-mail só como aviso, sem dado de saúde
-4. [ ] **Chat etapa 2:** sala de mensagens, filtro de palavras, interruptor de emergência
-5. [ ] **Chat etapa 3:** denúncia, apagar, silenciar, bloquear, lista de palavras editável
-6. [ ] **Chat etapa 4:** limpeza de 30 dias e abertura ao público (só com 2FA do admin ligado)
-7. [ ] **App Check** (monitorar e depois ativar)
-8. [ ] **Endereço final do site** (repositório novo, organização ou domínio próprio) e migração
-9. [ ] Cadastrar o Arthur "Batatinha" (precisa da autorização escrita do responsável)
-10. [ ] Perfil da Empresa no Google (Maps e busca local)
-11. [ ] Refatorar `App.tsx` e `AthleteForm.tsx` em partes menores
+- [x] Projeto Firebase criado e conectado ao site
+- [x] Regras de segurança publicadas
+- [x] Primeiro administrador criado
+- [x] Carrossel e visual novo na home
+- [x] Aula experimental com WhatsApp
+- [x] Formulário de matrícula criado (`matricula.html`), ainda não publicado
 
-## Gatilhos de escala (plano gratuito do Firebase)
+## Ordem de execução (por prioridade)
 
-- Painel de **Uso** acima de 60% das leituras por 3 dias seguidos.
-- Mais de **60 atletas aprovados**: limitar e paginar a vitrine.
-- Chat com muito uso: mover o chat para um **segundo projeto Firebase gratuito**.
+### Fase 0: limpeza (30 min)
 
-## Riscos abertos
+Deixa o repositório organizado antes de mexer em qualquer coisa.
 
-- Dados de saúde da matrícula passam por e-mail e serviço de terceiros (estação 3).
-- Contas de administrador sem verificação em duas etapas (estação 1).
-- Branch `security/auditoria-firestore` divergente da `main`: portar por partes.
+- [ ] Apagar da raiz as cópias idênticas: `aluno.ts`, `athletes.ts`, `belts.ts`, `mockAlunos.ts`, `route.ts`, `training.ts`, `theme.css`
+- [ ] Apagar `README-PARA-APLICAR.md` (resíduo de atualização antiga)
+- [ ] Rodar `npm run lint` e `npm run build`
+- **Pronto quando:** o build passa e a raiz só tem configuração e documentação.
+
+### Fase 1: formulário de matrícula (prioridade máxima)
+
+- [ ] Copiar `matricula.html` para `public/`
+- [ ] Criar o botão "Matricule-se" na home e no menu, apontando para `matricula.html`
+- [ ] Fazer commit e push; aguardar o deploy
+- [ ] Enviar uma matrícula de teste
+- [ ] No Gmail da academia, abrir o email do FormSubmit e clicar no link de ativação (só no primeiro envio)
+- [ ] Enviar um segundo teste e confirmar que chega na caixa de entrada
+- **Pronto quando:** uma matrícula preenchida no celular chega no Gmail da academia com todos os campos.
+
+### Fase 2: vitrine de atletas (coração do projeto)
+
+- [ ] Testar o fluxo completo: atleta entra com Google, preenche a história, o professor aprova, o perfil aparece na vitrine
+- [ ] Cadastrar o primeiro atleta mirim como perfil real (com autorização do responsável)
+- [ ] Revisar o texto do consentimento LGPD com o professor
+- [ ] Botão "Compartilhar no WhatsApp" no perfil do atleta
+- [ ] Definir quem aprova os perfis em cada unidade (Campos Elíseos e Jardim Primavera)
+- **Pronto quando:** pelo menos 3 perfis reais aprovados e visíveis na home.
+
+### Fase 3: visual
+
+- [ ] Ajustar o formulário de matrícula às cores e à logo do site
+- [ ] Revisar a home no celular (textos, espaçamentos, carrossel)
+- [ ] Adicionar fotos reais da academia e dos eventos
+- **Pronto quando:** o professor aprova o visual no celular.
+
+### Fase 4: performance
+
+- [ ] Dividir o bundle (hoje 872 kB): carregar admin e área do atleta só quando abertos
+- [ ] Reduzir o peso da logo (213 kB) e das imagens
+- **Pronto quando:** o build não mostra o aviso de chunk maior que 500 kB.
+
+### Fase 5: qualidade e portfólio
+
+- [ ] README com descrição, prints, stack e instruções de instalação
+- [ ] Testes das regras do Firestore com o emulador do Firebase
+- [ ] Organizar a pasta `docs/`
+- **Pronto quando:** qualquer pessoa consegue clonar, rodar e entender o projeto.
+
+### Fase 6: evolução futura
+
+- [ ] Salvar a matrícula também no Firestore (só o admin lê), além do email
+- [ ] Domínio próprio para o site
+- [ ] Avisar o professor por email quando um atleta enviar o perfil para aprovação
+
+## Riscos e cuidados
+
+- A matrícula tem CPF e dados de saúde, inclusive de menores. Hoje passa por um serviço de terceiros (FormSubmit) até o Gmail. Aceitável para começar; a Fase 6 resolve de forma definitiva.
+- Links de atletas usam `#/atleta/ID`. Funcionam, mas a prévia de imagem ao compartilhar no WhatsApp não aparece nesse formato.
+- Nunca subir `.env` para o GitHub (já está no `.gitignore`).
+
+## Perguntas em aberto
+
+- Qual é a relação entre Oficina da Luta e HAZÁQ no site (parceria, mesma equipe, marcas separadas)?
+- Os horários e valores da matrícula entram no formulário ou ficam só no site?
+- Quem é o responsável por aprovar perfis na unidade Jardim Primavera?

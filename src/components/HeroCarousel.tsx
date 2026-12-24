@@ -5,7 +5,7 @@ import type { DestaqueEvento } from "../types/destaque";
 import { Avatar } from "./Avatar";
 import { trainingLabel } from "../lib/training";
 import { beltShort } from "../lib/belts";
-import logoUrl from "../assets/logo.webp";
+import logoUrl from "../assets/logo.png";
 
 type Slide =
   | { kind: "evento"; id: string; data: DestaqueEvento }
