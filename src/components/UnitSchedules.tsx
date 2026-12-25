@@ -16,6 +16,11 @@ export const UnitSchedules: React.FC = () => (
           <p className="schedule-eyebrow">Oficina da Luta</p>
           <h2>Unidade {unit.name}</h2>
           <p>{unit.address}</p>
+          {unit.slug && (
+            <p>
+              <a href={`${import.meta.env.BASE_URL}${unit.slug}.html`}>Página da unidade {unit.name}</a>
+            </p>
+          )}
         </header>
         {unit.schedule.map((day) => (
           <section className="schedule-day" key={day.day}>

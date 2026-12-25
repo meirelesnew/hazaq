@@ -30,6 +30,7 @@ import {
 import type { CookieChoice } from "./lib/analytics";
 import { photoToDestaque, useCarouselPhotos } from "./lib/carousel";
 import { UnitSchedules } from "./components/UnitSchedules";
+import { UNIT_SCHEDULES } from "./data/horarios";
 import { athleteHash, parseAthleteHash } from "./lib/route";
 
 // Páginas pouco usadas carregam só quando são abertas (a primeira abertura do site fica mais leve).
@@ -740,6 +741,15 @@ export function App() {
             </div>
             <p>
               Equipe parceira da Oficina da Luta · Jiu-Jitsu em Campos Elíseos e Jardim Primavera.
+            </p>
+            <p>
+              Páginas das unidades:{" "}
+              {UNIT_SCHEDULES.filter((unit) => unit.slug).map((unit, index) => (
+                <span key={unit.slug}>
+                  {index > 0 ? " · " : ""}
+                  <a href={`${import.meta.env.BASE_URL}${unit.slug}.html`}>{unit.name}</a>
+                </span>
+              ))}
             </p>
             <p className="site-footer__motto">ATITUDE | VONTADE | DISCIPLINA</p>
           </div>

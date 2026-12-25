@@ -23,6 +23,7 @@ Atualizado em 23/12/2026. Relatório completo: [`docs/RELATORIO_QUALIDADE.md`](d
 - [x] Search Console verificado e página inicial indexada
 - [x] Google Analytics 4 com aviso de cookies
 - [x] Chat etapa 1: cadastro, autorização do responsável e aprovação
+- [x] Páginas de SEO por unidade (Campos Elíseos e Jardim Primavera), geradas no build a partir de `src/data/horarios.ts` (`scripts/paginas-seo.ts`), com sitemap automático
 - [x] Varredura geral: desempenho (922 kB para 67 kB de código inicial), pacotes sem vulnerabilidades, Dependabot, CodeQL e verificação automática
 
 ## Próximas estações (ordem de execução)
@@ -36,7 +37,8 @@ Atualizado em 23/12/2026. Relatório completo: [`docs/RELATORIO_QUALIDADE.md`](d
 7. [ ] **App Check** (monitorar e depois ativar)
 8. [ ] **Endereço final do site** (repositório novo, organização ou domínio próprio) e migração
 9. [ ] Cadastrar o Arthur "Batatinha" (precisa da autorização escrita do responsável)
-10. [ ] Perfil da Empresa no Google (Maps e busca local)
+10. [ ] Perfil da Empresa no Google (Maps e busca local): um por unidade
+10b. [ ] Páginas de SEO por modalidade (Jiu-Jitsu, Grappling, Muay Thai) e pedido de indexação das páginas novas
 11. [ ] Refatorar `App.tsx` e `AthleteForm.tsx` em partes menores
 
 ## Gatilhos de escala (plano gratuito do Firebase)
