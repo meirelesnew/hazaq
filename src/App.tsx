@@ -30,7 +30,7 @@ import {
 import type { CookieChoice } from "./lib/analytics";
 import { photoToDestaque, useCarouselPhotos } from "./lib/carousel";
 import { UnitSchedules } from "./components/UnitSchedules";
-import { UNIT_SCHEDULES } from "./data/horarios";
+import { MODALIDADES_SEO, UNIT_SCHEDULES } from "./data/horarios";
 import { athleteHash, parseAthleteHash } from "./lib/route";
 
 // Páginas pouco usadas carregam só quando são abertas (a primeira abertura do site fica mais leve).
@@ -748,6 +748,15 @@ export function App() {
                 <span key={unit.slug}>
                   {index > 0 ? " · " : ""}
                   <a href={`${import.meta.env.BASE_URL}${unit.slug}.html`}>{unit.name}</a>
+                </span>
+              ))}
+            </p>
+            <p>
+              Modalidades:{" "}
+              {MODALIDADES_SEO.map((modalidade, index) => (
+                <span key={modalidade.slug}>
+                  {index > 0 ? " · " : ""}
+                  <a href={`${import.meta.env.BASE_URL}${modalidade.slug}.html`}>{modalidade.nome}</a>
                 </span>
               ))}
             </p>

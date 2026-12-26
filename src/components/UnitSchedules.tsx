@@ -1,5 +1,5 @@
 import React from "react";
-import { UNIT_SCHEDULES } from "../data/horarios";
+import { TURMAS, UNIT_SCHEDULES } from "../data/horarios";
 
 export const UnitSchedules: React.FC = () => (
   <section className="container page unit-schedules">
@@ -8,6 +8,10 @@ export const UnitSchedules: React.FC = () => (
       <h1>Horários e modalidades</h1>
       <p className="page__lead">
         Confira a grade de cada unidade. Consulte a equipe para confirmar vagas e eventuais alterações.
+      </p>
+      <p className="page__lead">
+        Turmas:{" "}
+        {TURMAS.map((turma) => (turma.idades ? `${turma.nome} (${turma.idades})` : turma.nome)).join(", ")}.
       </p>
     </header>
     {UNIT_SCHEDULES.map((unit) => (
